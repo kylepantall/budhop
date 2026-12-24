@@ -1,4 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BudHop</string>
+    <string name="intro">Brings your buds to this phone when you start playing something or a call comes in.</string>
+
+    <string name="enabled_label">Take the buds automatically</string>
+
+    <string name="section_bluetooth">Bluetooth</string>
+    <string name="bluetooth_granted">Allowed</string>
+    <string name="bluetooth_missing">Not allowed yet</string>
+    <string name="bluetooth_button">Allow Bluetooth</string>
+
+    <string name="section_buds">Your buds</string>
+    <string name="buds_none">Not chosen</string>
+    <string name="buds_button">Choose buds</string>
+    <string name="buds_dialog_title">Choose your buds</string>
+    <string name="buds_dialog_empty">No paired Bluetooth devices found.</string>
+
+    <string name="section_access">Seeing what is playing</string>
+    <string name="access_granted">Allowed</string>
+    <string name="access_missing">Needs notification access. BudHop uses it only to see when media starts; it does not read notifications.</string>
+    <string name="access_button">Open notification access</string>
+
+    <string name="section_helper">Helper</string>
+    <string name="helper_checking">Checking…</string>
+    <string name="helper_running">Running</string>
+    <string name="helper_stale">Running an older version; it needs restarting</string>
+    <string name="helper_stopped">Not running</string>
+
+    <string name="take_button">Take the buds now</string>
+    <string name="take_ok">Asked the buds to connect.</string>
+    <string name="take_failed">Could not connect: %1$s</string>
+    <string name="take_no_buds">Choose your buds first.</string>
 </resources>

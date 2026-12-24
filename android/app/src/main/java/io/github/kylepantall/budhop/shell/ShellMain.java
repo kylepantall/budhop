@@ -20,6 +20,10 @@ import java.util.Locale;
  *   app_process / io.github.kylepantall.budhop.shell.ShellMain list
  *   app_process / io.github.kylepantall.budhop.shell.ShellMain connect <name-or-address>
  *   app_process / io.github.kylepantall.budhop.shell.ShellMain disconnect <name-or-address>
+ *   app_process / io.github.kylepantall.budhop.shell.ShellMain daemon
+ *
+ * "daemon" is what the app uses: it stays running and takes requests from
+ * the app; see HelperServer. The others are one-shot, for use by hand.
  */
 public final class ShellMain {
 
@@ -42,7 +46,7 @@ public final class ShellMain {
 
     private static int run(String[] args) throws Exception {
         if (args.length == 0) {
-            System.out.println("usage: list | connect <name-or-address> | disconnect <name-or-address>");
+            System.out.println("usage: list | connect <name-or-address> | disconnect <name-or-address> | daemon");
             return 2;
         }
         System.out.println("uid=" + Process.myUid());
@@ -54,6 +58,8 @@ public final class ShellMain {
         }
 
         switch (args[0]) {
+            case "daemon":
+                return HelperServer.run(adapter);
             case "list":
                 for (BluetoothDevice device : adapter.getBondedDevices()) {
                     System.out.println("bonded name=" + device.getName()
