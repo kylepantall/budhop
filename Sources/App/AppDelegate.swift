@@ -116,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.bluetooth.pollAutoConnect()
                 self.statusBarController?.updateIcon(
                     connected: self.bluetooth.isConnected,
+                    connecting: self.bluetooth.isConnecting,
                     status: self.bluetooth.status
                 )
             }

@@ -28,7 +28,10 @@ final class StatusBarController {
     private let bluetooth: BluetoothManager
     private let launchDate = Date()
     private var lastConnected = false
+    private var lastConnecting = false
     private var lastStatus = BudsStatus()
+    /// The glyph the button shows now, so the image is only replaced when it changes.
+    private var shownGlyph: MenuBarGlyph?
 
     init(bluetooth: BluetoothManager) {
         self.bluetooth = bluetooth
@@ -107,6 +110,15 @@ final class StatusBarController {
     }
 
     private func applyIcon(to button: NSStatusBarButton) {
+        let glyph = MenuBarGlyph.showing(connected: lastConnected, connecting: lastConnecting)
+        if glyph == shownGlyph { return }
+        if let image = glyph.image() {
+            button.image = image
+            shownGlyph = glyph
+            return
+        }
+        // The glyph files are missing from this build: fall back to a system symbol.
+        if button.image != nil { return }
         for name in ["airpodspro", "airpods", "headphones"] {
             if let image = NSImage(systemSymbolName: name, accessibilityDescription: "BudHop") {
                 image.isTemplate = true
@@ -405,8 +417,9 @@ final class StatusBarController {
     /// Remembers the latest connection state and applies it. The values are
     /// kept so a changed menu-bar setting can be re-applied at once instead of
     /// waiting for the next poll.
-    func updateIcon(connected: Bool, status: BudsStatus) {
+    func updateIcon(connected: Bool, connecting: Bool, status: BudsStatus) {
         lastConnected = connected
+        lastConnecting = connecting
         lastStatus = status
         refreshStatusItem()
     }
@@ -421,10 +434,11 @@ final class StatusBarController {
         let hide = MenuBarPreferences.hidesWhenDisconnected && !lastConnected
             && panel?.isVisible != true && !launching
         if item.isVisible == hide { item.isVisible = !hide }
+        applyIcon(to: button)
 
         let text = lastConnected ? batteryText(for: lastStatus) : ""
         if button.image != nil {
-            // The SF Symbol is always visible; show battery beside it when connected.
+            // The icon is always visible; show battery beside it when connected.
             button.title = text.isEmpty ? "" : " \(text)"
         } else {
             // No symbol available on this OS — keep a text label at all times so the
