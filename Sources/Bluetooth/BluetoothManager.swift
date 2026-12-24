@@ -77,10 +77,26 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     private var preferFreshSDP = false
     /// While true, the buds were intentionally handed off to the phone: the Mac
     /// drops the full Bluetooth link (A2DP audio + SPP control) so the buds fall
-    /// back to the phone, and auto-reconnect is suppressed until the user
-    /// requests it back. macOS exposes no API to drop only A2DP, so this is the
-    /// only way to make the buds release the Mac's audio claim.
+    /// back to the phone. It ends when the user asks for them back, or when the
+    /// buds link to this Mac again by themselves (picked in the macOS Bluetooth
+    /// menu, say) — it used to outlive that, leaving buds that were playing on
+    /// the Mac shown as "Audio on phone" with no controls. macOS exposes no API
+    /// to drop only A2DP, so dropping the link is the only way to make the buds
+    /// release the Mac's audio claim.
     var handedOffToPhone = false
+    private var handedOffAt: Date?
+    /// Whether the connect in flight may page the buds to bring the link up.
+    /// True for a person's own request; an automatic connect only attaches to
+    /// a link that already exists — see `AutoConnectPolicy`.
+    private var connectAllowsPaging = false
+    /// The buds' own "connected" notification, kept briefly as proof of a
+    /// live link for the moments before CoreAudio lists them.
+    private var lastConnectNotice: (address: String, at: Date)?
+    private let connectNoticeWindow: TimeInterval = 10
+    /// Until this passes, auto-connect may page: the buds are rebooting after
+    /// a firmware update and have to be picked up again.
+    private var reclaimWindowEnds = Date.distantPast
+    private let firmwareReclaimWindow: TimeInterval = 180
     private var connectedDevice: IOBluetoothDevice?
     private var inquiry: IOBluetoothDeviceInquiry?
     private var centralManager: CBCentralManager?
@@ -125,6 +141,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         isConnecting = false
         suppressAutoConnect = false
         lastAutoAttempt = nil
+        reclaimWindowEnds = Date().addingTimeInterval(firmwareReclaimWindow)
     }
 
     /// Largest single write the open channel accepts, 0 when disconnected.
@@ -160,10 +177,34 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         device: IOBluetoothDevice!
     ) {
         let name = device?.name ?? ""
+        let address = device?.addressString ?? ""
         Task { @MainActor in
-            guard self.isGalaxyBudsName(name), !self.isConnected else { return }
+            guard self.isGalaxyBudsName(name) else { return }
+            self.lastConnectNotice = (address, Date())
+            guard !self.isConnected else { return }
             self.attemptAutoConnect(notify: true)
         }
+    }
+
+    /// Whether macOS already holds a link to the device, judged without
+    /// dialling it: `isConnected()` when it happens to be right, the buds' own
+    /// connect notification, or their audio device in CoreAudio.
+    private func linkObserved(_ device: IOBluetoothDevice) -> Bool {
+        if device.isConnected() { return true }
+        let address = device.addressString ?? ""
+        if let notice = lastConnectNotice, notice.address == address,
+           Date().timeIntervalSince(notice.at) < connectNoticeWindow {
+            return true
+        }
+        return AudioLinkProbe.isLinked(address: address, name: device.name ?? "")
+    }
+
+    /// The paired Galaxy Buds this Mac already holds a link to, if any.
+    private func linkedPairedBuds() -> IOBluetoothDevice? {
+        guard bluetoothReady,
+              let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]
+        else { return nil }
+        return paired.first { isGalaxyBudsName($0.name ?? "") && linkObserved($0) }
     }
 
     /// The paired Galaxy Buds to talk to: the one macOS reports as connected
@@ -188,21 +229,58 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
               let model = BudsModel.detect(from: device.name ?? "")
         else { return false }
         handedOffToPhone = false
+        handedOffAt = nil
         suppressAutoConnect = false
         connect(to: DiscoveredDevice(device: device), model: model)
         return true
     }
 
-    /// Connects to the first already-connected, paired Galaxy Buds, if any.
+    /// Attaches to paired Galaxy Buds this Mac is already linked to, if any:
+    /// at launch, and when the buds announce a connection.
     private func attemptAutoConnect(notify: Bool) {
-        guard bluetoothReady, !isConnected, rfcommChannel == nil, !isConnecting,
-              !handedOffToPhone else { return }
-        guard let paired = IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] else { return }
-        for device in paired where device.isConnected() && isGalaxyBudsName(device.name ?? "") {
+        guard autoConnectArmed, bluetoothReady, !isConnected, rfcommChannel == nil,
+              !isConnecting, !suppressAutoConnect else { return }
+        runAutoConnect(notify: notify, respectCooldown: false)
+    }
+
+    /// One automatic connect, as far as `AutoConnectPolicy` allows. The caller
+    /// has already checked that nothing is connected or in flight.
+    private func runAutoConnect(notify: Bool, respectCooldown: Bool) {
+        let cooldownElapsed = !respectCooldown
+            || lastAutoAttempt.map { Date().timeIntervalSince($0) >= autoConnectCooldown } ?? true
+        // Only look for a link once the cooldown has passed: the answer isn't
+        // used before that.
+        let linked = cooldownElapsed ? linkedPairedBuds() : nil
+        let decision = AutoConnectPolicy.decide(AutoConnectPolicy.Input(
+            linkObserved: linked != nil,
+            handedOff: handedOffToPhone,
+            handOffAge: handedOffAt.map { Date().timeIntervalSince($0) } ?? .infinity,
+            reclaimWindowOpen: Date() < reclaimWindowEnds,
+            cooldownElapsed: cooldownElapsed))
+        if decision.clearsHandOff {
+            DiagnosticsLog.shared.log("buds linked to this Mac again: hand-off over")
+            handedOffToPhone = false
+            handedOffAt = nil
+        }
+        switch decision.action {
+        case .idle(.coolingDown):
+            break
+        case .idle(.handedOffToPhone):
+            notePollSkip("handed off to phone")
+        case .idle(.notLinked):
+            notePollSkip("buds not linked to this Mac (not paging them)")
+        case .connect(let allowPaging):
+            guard let device = linked ?? preferredPairedBuds() else {
+                notePollSkip("no paired Galaxy Buds")
+                return
+            }
+            notePollSkip(nil)
+            lastAutoAttempt = Date()
             autoConnectShouldNotify = notify
             let model = BudsModel.detect(from: device.name ?? "") ?? .buds4Pro
-            connect(to: DiscoveredDevice(device: device), model: model, silent: true)
-            return
+            connect(
+                to: DiscoveredDevice(device: device), model: model,
+                silent: true, allowPaging: allowPaging)
         }
     }
 
@@ -254,18 +332,28 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         isScanning = false
     }
 
-    func connect(to device: DiscoveredDevice, model: BudsModel, silent: Bool = false) {
+    /// `allowPaging` says whether the Mac may page the buds to bring the link
+    /// up. It defaults to the caller being a person (`!silent`).
+    func connect(
+        to device: DiscoveredDevice, model: BudsModel, silent: Bool = false,
+        allowPaging: Bool? = nil
+    ) {
         // Single in-flight attempt: a second connect (e.g. auto-connect racing
         // the wizard) must not reset the timeout or flip `silentConnect`, which
         // previously left the wizard stuck on "Connecting" forever. A foreground
         // (non-silent) request arriving mid-flight just promotes the in-flight
-        // attempt to surface its result instead of failing quietly.
+        // attempt to surface its result instead of failing quietly — and to
+        // page, since somebody now asked for the buds.
         if isConnecting {
-            if !silent { silentConnect = false }
+            if !silent {
+                silentConnect = false
+                connectAllowsPaging = true
+            }
             return
         }
         isConnecting = true
         silentConnect = silent
+        connectAllowsPaging = allowPaging ?? !silent
         // Only a foreground connect clears a surfaced error. A silent
         // auto-connect used to clear it too, which flipped the wizard from
         // "Connection Failed" back to the spinner every cooldown and then back
@@ -290,6 +378,16 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// `maxConnectRetries` times before giving up.
     private func attemptConnection(device: DiscoveredDevice, model: BudsModel) {
         let target = device.device
+        // An automatic connect only rides a link that exists. Resolving the
+        // channel dials the buds, so without a link it stops here: the buds
+        // are away or on the phone, and paging them would take them back.
+        guard connectAllowsPaging || linkObserved(target) else {
+            DiagnosticsLog.shared.log("buds not linked to this Mac: automatic connect dropped")
+            cancelAttemptTimeout()
+            isConnecting = false
+            silentConnect = false
+            return
+        }
         let uuidStrings = model.serviceUUIDCandidates
         let generation = connectGeneration
         // A retry means the last channel didn't answer, so don't trust the
@@ -394,6 +492,8 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             "every attempt failed over a live link: dropping the link to rebuild it")
         lastLinkReset = Date()
         preferFreshSDP = true
+        // The link is dropped on purpose, so the redial has to bring it up.
+        connectAllowsPaging = true
         device.device.closeConnection()
         let generation = connectGeneration
         Task { @MainActor [weak self] in
@@ -508,6 +608,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         connectedName = nil
         isConnecting = false
         cancelAttemptTimeout()
+        lastConnectNotice = nil
         // Hold off auto-reconnect briefly after a manual disconnect, then allow
         // it again (e.g. the user takes the buds out and puts them back).
         suppressAutoConnect = true
@@ -518,12 +619,15 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     /// Hands the buds off to the phone: drops the full Bluetooth link (A2DP
-    /// audio + SPP control) so the buds fall back to the phone for audio, and
-    /// suppresses auto-reconnect until `reclaimFromPhone()` is called. This is
-    /// the only way to make the buds release the Mac's audio claim, since macOS
-    /// has no API to drop just the A2DP profile while keeping SPP.
+    /// audio + SPP control) so the buds fall back to the phone for audio. The
+    /// hand-off lasts until `reclaimFromPhone()`, or until the buds link to
+    /// this Mac again by themselves. This is the only way to make the buds
+    /// release the Mac's audio claim, since macOS has no API to drop just the
+    /// A2DP profile while keeping SPP.
     func handOffToPhone() {
         handedOffToPhone = true
+        handedOffAt = Date()
+        lastConnectNotice = nil
         rfcommChannel?.close()
         rfcommChannel = nil
         connectedDevice?.closeConnection()
@@ -532,13 +636,15 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         cancelAttemptTimeout()
     }
 
-    /// Reclaims the buds on the Mac: clears the hand-off and immediately
-    /// attempts to reconnect (control channel + audio).
+    /// Reclaims the buds on the Mac: clears the hand-off and dials the buds
+    /// (control channel + audio). This is the user asking for them, so unlike
+    /// an automatic connect it pages the buds and surfaces a failure.
     func reclaimFromPhone() {
         handedOffToPhone = false
+        handedOffAt = nil
         suppressAutoConnect = false
         lastAutoAttempt = nil
-        pollAutoConnect()
+        if !connectToPairedBuds() { pollAutoConnect() }
     }
 
     /// Drops the control channel before the Mac sleeps. The link doesn't survive
@@ -558,9 +664,12 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         firmware.connectionLost()
     }
 
-    /// Reconnects shortly after wake. The Bluetooth stack needs a few seconds to
-    /// come back, so the first attempt is held back rather than fired into a
-    /// controller that isn't up yet and then parked behind the cooldown.
+    /// Picks the buds back up shortly after wake, once they are linked to this
+    /// Mac again. The Bluetooth stack needs a few seconds to come back, so the
+    /// first attempt is held back rather than fired into a controller that
+    /// isn't up yet and then parked behind the cooldown. Like every automatic
+    /// connect it doesn't page them: buds that moved to the phone while the
+    /// Mac slept stay there.
     func resumeAfterWake() {
         DiagnosticsLog.shared.log("system did wake: reconnecting soon")
         // The sleep notification isn't delivered on every path (a lid close
@@ -605,40 +714,29 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         connectionError = nil
     }
 
-    /// Polled (~every 2s) by the app: connects to an already-connected paired
-    /// Galaxy Buds. More reliable than IOBluetooth connect notifications, which
-    /// don't fire dependably on all macOS versions.
+    /// Polled (~every 2s) by the app: attaches the control channel once the
+    /// buds are linked to this Mac. More reliable than IOBluetooth connect
+    /// notifications, which don't fire dependably on all macOS versions.
+    ///
+    /// It used to dial the buds on a cooldown to find out whether they were
+    /// there, since `isConnected()` can't be trusted for them. Buds on the
+    /// phone answered that page, so the Mac took them back within seconds of
+    /// the phone getting them — and while they were away the radio spent a
+    /// fifth of its time paging. The link is now read from CoreAudio instead
+    /// (`AudioLinkProbe`), and nothing is dialled without a link.
     func pollAutoConnect() {
         guard autoConnectArmed, bluetoothReady, !isConnected,
-              rfcommChannel == nil, !isConnecting, !suppressAutoConnect,
-              !handedOffToPhone else {
+              rfcommChannel == nil, !isConnecting, !suppressAutoConnect else {
             notePollSkip(
                 !autoConnectArmed ? "auto-connect not armed"
                     : !bluetoothReady ? "Bluetooth not ready (permission or powered off)"
                     : isConnected ? "already connected"
                     : isConnecting ? "attempt in flight"
                     : suppressAutoConnect ? "suppressed after manual disconnect"
-                    : handedOffToPhone ? "handed off to phone"
                     : "channel still open")
             return
         }
-        notePollSkip(nil)
-        // IOBluetooth `isConnected()` is unreliable for these buds (returns false
-        // even while connected), so we can't gate on it. Instead, attempt the
-        // connection on a cooldown — it succeeds when the buds are reachable and
-        // fails quietly (silentConnect) when they're away.
-        if let last = lastAutoAttempt, Date().timeIntervalSince(last) < autoConnectCooldown {
-            return
-        }
-        guard let device = preferredPairedBuds() else {
-            notePollSkip("no paired Galaxy Buds")
-            return
-        }
-
-        lastAutoAttempt = Date()
-        autoConnectShouldNotify = true
-        let model = BudsModel.detect(from: device.name ?? "") ?? .buds4Pro
-        connect(to: DiscoveredDevice(device: device), model: model, silent: true)
+        runAutoConnect(notify: true, respectCooldown: true)
     }
 
     /// Logs a poll-skip reason once per change, keeping the 2s poll from
@@ -938,6 +1036,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         silentConnect = false
         preferFreshSDP = false
         isConnected = true
+        handedOffToPhone = false
+        handedOffAt = nil
+        reclaimWindowEnds = .distantPast
         // A silent attempt no longer clears the error up front, so clear it here
         // once one actually succeeds.
         connectionError = nil

@@ -14,8 +14,8 @@ struct MenuPopoverView: View {
     private var status: BudsStatus { bluetooth.status }
 
     /// Set by the Connect button. Quiet auto-connect attempts run in the
-    /// background almost constantly while the buds are away, so the spinner
-    /// follows the user's own request rather than `isConnecting` alone.
+    /// background whenever the buds link to this Mac, so the spinner follows
+    /// the user's own request rather than `isConnecting` alone.
     @State private var connectRequested = false
     private var showsProgress: Bool { connectRequested && bluetooth.isConnecting }
 
@@ -182,6 +182,7 @@ struct MenuPopoverView: View {
             }
             Button {
                 bluetooth.reclaimFromPhone()
+                connectRequested = true
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "laptopcomputer")
