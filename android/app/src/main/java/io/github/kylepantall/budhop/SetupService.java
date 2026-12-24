@@ -136,7 +136,7 @@ public final class SetupService extends Service {
     private static Notification build(Context context, int message, boolean withReply, boolean working) {
         String text = context.getString(message);
         Notification.Builder builder = new Notification.Builder(context, CHANNEL)
-                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setSmallIcon(R.drawable.ic_stat_buds)
                 .setContentTitle(context.getString(R.string.setup_note_title))
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))

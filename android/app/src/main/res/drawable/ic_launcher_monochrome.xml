@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The artwork is drawn around (130, 167); these groups centre and size it. -->
+    <group
+        android:translateX="54"
+        android:translateY="54">
+        <group
+            android:scaleX="0.2167"
+            android:scaleY="0.2167">
+            <group
+                android:translateX="-130"
+                android:translateY="-167">
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:fillType="evenOdd"
+                    android:pathData="M84 89 C58 90 36 109 40 133 C44 160 72 183 106 176 Q114 174 119 171 C86 163 65 119 84 89 Z M93 91 C113 63 137 47 162 47 C188 47 204 63 209 87 C201 76 190 72 179 73 C161 74 154 87 160 106 L169 133 Q172 142 172 150 V160 C152 171 129 171 113 161 C90 147 79 113 93 91 Z M115.5 79 Q131 64 151 59 A3.6 3.6 0 0 1 153 66 Q135 71 120.5 84 A3.6 3.6 0 0 1 115.5 79 Z" />
+                <path
+                    android:fillColor="#FFFFFF"
+                    android:fillType="evenOdd"
+                    android:pathData="M168 103 C163 88 171 79 183 79 C196 79 204 87 208 100 L218 131 Q220 137 220 148 V264 C220 278 212 287 199 287 C186 287 178 278 178 264 V149 Q178 138 176 130 Z M175.5 104 C172 93 176 86.5 184 86.5 C193 86.5 198 93 201 102 L202.5 107 C205 116 201 121 193 121 C184 121 179 115 175.5 104 Z" />
+            </group>
+        </group>
+    </group>
+</vector>
