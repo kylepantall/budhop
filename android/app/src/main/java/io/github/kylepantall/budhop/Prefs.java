@@ -13,6 +13,8 @@ public final class Prefs {
     private static final String KEY_BUDS_ADDRESS = "buds_address";
     private static final String KEY_BUDS_NAME = "buds_name";
     private static final String KEY_HELPER_KEY = "helper_key";
+    private static final String KEY_PAIRED = "paired";
+    private static final String KEY_SWITCHED_ON_WIRELESS_DEBUGGING = "switched_on_wireless_debugging";
 
     private final SharedPreferences prefs;
 
@@ -39,6 +41,24 @@ public final class Prefs {
 
     public void setBuds(String address, String name) {
         prefs.edit().putString(KEY_BUDS_ADDRESS, address).putString(KEY_BUDS_NAME, name).apply();
+    }
+
+    /** Whether setup has paired BudHop with this phone's Wireless debugging. */
+    public boolean paired() {
+        return prefs.getBoolean(KEY_PAIRED, false);
+    }
+
+    public void setPaired(boolean paired) {
+        prefs.edit().putBoolean(KEY_PAIRED, paired).apply();
+    }
+
+    /** Whether BudHop switched Wireless debugging on and has not switched it off again yet. */
+    public boolean switchedOnWirelessDebugging() {
+        return prefs.getBoolean(KEY_SWITCHED_ON_WIRELESS_DEBUGGING, false);
+    }
+
+    public void setSwitchedOnWirelessDebugging(boolean switchedOn) {
+        prefs.edit().putBoolean(KEY_SWITCHED_ON_WIRELESS_DEBUGGING, switchedOn).commit();
     }
 
     /**

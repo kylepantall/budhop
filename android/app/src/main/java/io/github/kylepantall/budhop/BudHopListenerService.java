@@ -18,6 +18,10 @@ import android.media.session.MediaController;
 import android.media.session.MediaSession;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -28,7 +32,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
+import io.github.kylepantall.budhop.adb.HelperControl;
 import io.github.kylepantall.budhop.core.PlaybackSession;
 import io.github.kylepantall.budhop.core.SwitchPolicy;
 import io.github.kylepantall.budhop.helper.HelperClient;
@@ -41,6 +47,9 @@ import io.github.kylepantall.budhop.helper.HelperProtocol;
  * It is a notification listener because that is the access Android ties to
  * seeing other apps' media sessions, and because the system keeps listeners
  * running and restarts them after a reboot. It never reads a notification.
+ *
+ * That also makes it the place to start the helper again after a restart:
+ * the helper does not survive one, and nothing else of BudHop is running.
  */
 public final class BudHopListenerService extends NotificationListenerService {
 
@@ -59,8 +68,18 @@ public final class BudHopListenerService extends NotificationListenerService {
     private BluetoothA2dp a2dp;
     private BluetoothHeadset headset;
 
+    private ConnectivityManager connectivity;
+
     private boolean watching;
     private boolean proxiesRequested;
+    /** Starting the helper needs Wireless debugging, which needs Wi-Fi. */
+    private volatile boolean wifiUp;
+    /**
+     * Set when a start did not work on the current Wi-Fi network, so it is
+     * not tried over and over: on a network the phone does not trust for
+     * Wireless debugging, each try makes the phone ask the user about it.
+     */
+    private volatile boolean startFailedHere;
     private boolean callActive;
     private boolean callAttempted;
     private long lastAttemptAt = NEVER;
@@ -100,6 +119,20 @@ public final class BudHopListenerService extends NotificationListenerService {
         }
     };
 
+    private final ConnectivityManager.NetworkCallback wifi = new ConnectivityManager.NetworkCallback() {
+        @Override
+        public void onAvailable(Network network) {
+            wifiUp = true;
+            startFailedHere = false;
+            startHelperIfNeeded();
+        }
+
+        @Override
+        public void onLost(Network network) {
+            wifiUp = false;
+        }
+    };
+
     private final BroadcastReceiver linkChanged = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -115,6 +148,7 @@ public final class BudHopListenerService extends NotificationListenerService {
         prefs = new Prefs(this);
         audio = getSystemService(AudioManager.class);
         sessions = getSystemService(MediaSessionManager.class);
+        connectivity = getSystemService(ConnectivityManager.class);
         BluetoothManager manager = getSystemService(BluetoothManager.class);
         bluetooth = manager != null ? manager.getAdapter() : null;
     }
@@ -158,6 +192,11 @@ public final class BudHopListenerService extends NotificationListenerService {
         // Exported: these come from the Bluetooth app, not from this one.
         // Both are protected broadcasts, so no other app can send them.
         registerReceiver(linkChanged, filter, Context.RECEIVER_EXPORTED);
+
+        // Reports straight away if Wi-Fi is already connected, and again each time it comes back.
+        connectivity.registerNetworkCallback(
+                new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
+                wifi);
         Logx.i("watching for media and calls");
     }
 
@@ -174,6 +213,8 @@ public final class BudHopListenerService extends NotificationListenerService {
         watched.clear();
         audio.removeOnModeChangedListener(modeChanged);
         unregisterReceiver(linkChanged);
+        connectivity.unregisterNetworkCallback(wifi);
+        wifiUp = false;
         if (bluetooth != null) {
             if (a2dp != null) {
                 bluetooth.closeProfileProxy(BluetoothProfile.A2DP, a2dp);
@@ -284,6 +325,7 @@ public final class BudHopListenerService extends NotificationListenerService {
             return;
         }
         connectProxies();
+        Buds.chooseIfObvious(this, prefs);
         String address = prefs.budsAddress();
         long now = SystemClock.elapsedRealtime();
 
@@ -335,12 +377,48 @@ public final class BudHopListenerService extends NotificationListenerService {
         }
     }
 
+    private boolean mayStartHelper() {
+        return prefs.paired() && wifiUp && !startFailedHere;
+    }
+
+    /** Called when Wi-Fi comes up: after a restart, that is the first moment the helper can be started. */
+    private void startHelperIfNeeded() {
+        if (!mayStartHelper()) {
+            return;
+        }
+        try {
+            io.execute(this::startHelper);
+        } catch (RejectedExecutionException e) {
+            // The service is shutting down.
+        }
+    }
+
+    /** Runs on the io thread. Returns whether a helper is running afterwards. */
+    private boolean startHelper() {
+        if (!mayStartHelper()) {
+            return false;
+        }
+        boolean running = HelperControl.ensureRunning(this, false) == HelperControl.Outcome.RUNNING;
+        if (!running) {
+            startFailedHere = true;
+        }
+        return running;
+    }
+
+    private HelperProtocol.Response askForBuds(String address) {
+        return new HelperClient(prefs.helperKey(), HelperProtocol.DEFAULT_PORT)
+                .send(HelperProtocol.Command.CONNECT, address);
+    }
+
     private void takeBuds(String address, SwitchPolicy.Trigger trigger) {
         Logx.i("taking the buds", "trigger", trigger);
-        String key = prefs.helperKey();
         io.execute(() -> {
-            HelperProtocol.Response response = new HelperClient(key, HelperProtocol.DEFAULT_PORT)
-                    .send(HelperProtocol.Command.CONNECT, address);
+            HelperProtocol.Response response = askForBuds(address);
+            boolean noHelper = response.error == HelperProtocol.Error.UNREACHABLE
+                    || response.error == HelperProtocol.Error.UNTRUSTED;
+            if (noHelper && startHelper()) {
+                response = askForBuds(address);
+            }
             if (response.ok) {
                 Logx.i("helper accepted the connect", "trigger", trigger);
             } else {
