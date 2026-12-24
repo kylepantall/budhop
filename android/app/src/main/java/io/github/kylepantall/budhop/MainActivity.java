@@ -5,8 +5,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.bluetooth.BluetoothDevice;
-import android.bluetooth.BluetoothManager;
-import android.bluetooth.BluetoothSocket;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -22,15 +20,12 @@ import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import io.github.kylepantall.budhop.adb.HelperControl;
-import io.github.kylepantall.budhop.direct.DataLink;
 import io.github.kylepantall.budhop.helper.HelperClient;
 import io.github.kylepantall.budhop.helper.HelperProtocol;
 
@@ -39,7 +34,6 @@ public final class MainActivity extends Activity {
 
     private static final int REQUEST_BLUETOOTH = 1;
     private static final int REQUEST_NOTIFICATIONS = 2;
-    private static final String EXTRA_TRIAL_DATA_LINK = "trial_data_link";
     /** Scrolls Developer options to the Wireless debugging row. */
     private static final String SETTINGS_HIGHLIGHT = ":settings:fragment_args_key";
     private static final String WIRELESS_DEBUGGING_ROW = "toggle_adb_wireless";
@@ -112,41 +106,6 @@ public final class MainActivity extends Activity {
         if (!Buds.mayUseBluetooth(this)) {
             requestPermissions(new String[] {Manifest.permission.BLUETOOTH_CONNECT}, REQUEST_BLUETOOTH);
         }
-        trialDataLink(getIntent());
-    }
-
-    /**
-     * Debug builds only: opens the buds' data channel for the given number
-     * of seconds, to see whether the buds follow it to this phone.
-     */
-    private void trialDataLink(Intent intent) {
-        if (!BuildConfig.DEBUG || intent == null || !intent.hasExtra(EXTRA_TRIAL_DATA_LINK)) {
-            return;
-        }
-        int holdSeconds = intent.getIntExtra(EXTRA_TRIAL_DATA_LINK, 20);
-        Buds.chooseIfObvious(this, prefs);
-        String address = prefs.budsAddress();
-        BluetoothManager manager = getSystemService(BluetoothManager.class);
-        if (address == null || manager == null || manager.getAdapter() == null || !Buds.mayUseBluetooth(this)) {
-            Logx.w("data link trial: not ready");
-            return;
-        }
-        BluetoothDevice device = manager.getAdapter().getRemoteDevice(address);
-        new Thread(() -> {
-            try {
-                UUID service = DataLink.serviceOf(device);
-                Logx.i("data link trial: opening", "service", service);
-                try (BluetoothSocket socket = DataLink.open(device, service)) {
-                    Logx.i("data link trial: open", "holdSeconds", holdSeconds);
-                    Thread.sleep(holdSeconds * 1000L);
-                }
-                Logx.i("data link trial: closed");
-            } catch (IOException | SecurityException e) {
-                Logx.w("data link trial: failed", e);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-        }, "data-link-trial").start();
     }
 
     @Override
