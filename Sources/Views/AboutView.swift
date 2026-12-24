@@ -62,20 +62,20 @@ struct AboutView: View {
         }
     }
 
-    /// Budsy's own version, and — outside the App Store build, which updates
+    /// BudHop's own version, and — outside the App Store build, which updates
     /// itself — whether a newer release is out.
     private var appSection: some View {
-        GlassSection(title: "Budsy") {
+        GlassSection(title: "BudHop") {
             infoRow("Version", value: updates.currentVersion)
             #if !APPSTORE
             if updates.updateAvailable, let latest = updates.latestVersion {
-                GlassFootnote(text: "Budsy \(latest) is available")
+                GlassFootnote(text: "BudHop \(latest) is available")
                 GlassActionButton(title: "Download update", tint: tint) {
                     updates.openReleasePage()
                 }
             } else {
                 if updates.hasChecked {
-                    GlassFootnote(text: "Budsy is up to date.")
+                    GlassFootnote(text: "BudHop is up to date.")
                 }
                 GlassActionButton(
                     title: updates.isChecking ? "Checking for updates…" : "Check for updates",

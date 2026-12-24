@@ -1,4 +1,4 @@
-"Welcome to Budsy" = "Budsy へようこそ";
+"Welcome to BudHop" = "BudHop へようこそ";
 "Connect your Samsung Galaxy Buds\nfor battery info, ANC controls, and more." = "Samsung Galaxy Buds を接続して、\nバッテリー残量や ANC 操作などを確認できます。";
 "Get Started" = "始める";
 "Select Your Model" = "モデルを選択";
@@ -43,7 +43,7 @@
 "Find Buds" = "イヤホンを探す";
 "Stop Find" = "検索を停止";
 "Couldn't find the Galaxy Buds control service. Try removing and re-pairing the earbuds in System Settings → Bluetooth." = "Galaxy Buds の制御サービスが見つかりません。システム設定 → Bluetooth でイヤホンを削除し、再度ペアリングしてください。";
-"Bluetooth permission denied. Allow Budsy under System Settings → Privacy & Security → Bluetooth." = "Bluetooth の許可が拒否されました。システム設定 → プライバシーとセキュリティ → Bluetooth で Budsy を許可してください。";
+"Bluetooth permission denied. Allow BudHop under System Settings → Privacy & Security → Bluetooth." = "Bluetooth の許可が拒否されました。システム設定 → プライバシーとセキュリティ → Bluetooth で BudHop を許可してください。";
 "Bluetooth is off. Please turn it on." = "Bluetooth がオフです。オンにしてください。";
 "Listen mode" = "リスニングモード";
 "Play sound" = "音を鳴らす";
@@ -101,7 +101,7 @@
 "Adjust fit" = "装着を調整";
 "Test failed" = "テスト失敗";
 "Quit" = "終了";
-"Quit Budsy" = "Budsy を終了";
+"Quit BudHop" = "BudHop を終了";
 
 "To phone" = "スマホへ";
 "Audio on phone" = "音声はスマホで再生中";
@@ -177,6 +177,6 @@
 
 /* App version and updates */
 "Version" = "バージョン";
-"Budsy %@ is available" = "Budsy %@ が利用可能です";
+"BudHop %@ is available" = "BudHop %@ が利用可能です";
 "Download update" = "アップデートをダウンロード";
-"Budsy is up to date." = "Budsy は最新です。";
+"BudHop is up to date." = "BudHop は最新です。";

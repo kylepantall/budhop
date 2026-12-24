@@ -3,8 +3,8 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private static let showPanelNotification = Notification.Name("com.nivorbit.budsy.showPanel")
-    /// The identifiers used before 1.3.0 and before the Budsy rename. A copy
+    private static let showPanelNotification = Notification.Name("io.github.kylepantall.budhop.showPanel")
+    /// The identifiers upstream used before 1.3.0 and before its Budsy rename. A copy
     /// of either build may still be running (a stale login item, say), and it
     /// holds the one RFCOMM channel to the buds — so it counts as "already
     /// running" for the single-instance check even though its bundle id no
@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         bluetooth.onAutoConnected = { [weak controller] in controller?.showConnectToast() }
         // Prime permission and auto-connect to an already-connected Galaxy Buds.
         bluetooth.startAutoConnect()
-        // Look for a newer Budsy release (direct-distribution build only).
+        // Look for a newer BudHop release (direct-distribution build only).
         UpdateChecker.shared.start()
         // Defer the launch panel so the status item is laid out first; otherwise
         // it anchors to a not-yet-positioned button and appears detached.
@@ -80,11 +80,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// `budsy://demo` puts the app in demo mode: a stand-in connected device
+    /// `budhop://demo` puts the app in demo mode: a stand-in connected device
     /// so every screen can be seen without Galaxy Buds — App Review has none.
     /// Disconnecting leaves demo mode.
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard urls.contains(where: { $0.scheme == "budsy" && $0.host == "demo" }) else { return }
+        guard urls.contains(where: { $0.scheme == "budhop" && $0.host == "demo" }) else { return }
         bluetooth.enterDemoMode()
         statusBarController?.showPanel()
     }
@@ -101,7 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let appMenu = NSMenu()
         appMenu.addItem(
-            withTitle: String(localized: "Quit Budsy"),
+            withTitle: String(localized: "Quit BudHop"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )

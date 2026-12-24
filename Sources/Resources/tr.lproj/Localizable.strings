@@ -1,4 +1,4 @@
-"Welcome to Budsy" = "Budsy'e Hoş Geldiniz";
+"Welcome to BudHop" = "BudHop'a Hoş Geldiniz";
 "Connect your Samsung Galaxy Buds\nfor battery info, ANC controls, and more." = "Pil bilgisi, ANC kontrolleri ve daha fazlası için\nSamsung Galaxy Buds'ınızı bağlayın.";
 "Get Started" = "Başla";
 "Select Your Model" = "Modelinizi Seçin";
@@ -43,7 +43,7 @@
 "Find Buds" = "Kulaklığı Bul";
 "Stop Find" = "Aramayı Durdur";
 "Couldn't find the Galaxy Buds control service. Try removing and re-pairing the earbuds in System Settings → Bluetooth." = "Galaxy Buds kontrol servisi bulunamadı. Kulaklığı System Settings → Bluetooth'tan kaldırıp yeniden eşleştirmeyi deneyin.";
-"Bluetooth permission denied. Allow Budsy under System Settings → Privacy & Security → Bluetooth." = "Bluetooth izni reddedildi. Budsy'e System Settings → Privacy & Security → Bluetooth'tan izin verin.";
+"Bluetooth permission denied. Allow BudHop under System Settings → Privacy & Security → Bluetooth." = "Bluetooth izni reddedildi. BudHop'a System Settings → Privacy & Security → Bluetooth'tan izin verin.";
 "Bluetooth is off. Please turn it on." = "Bluetooth kapalı. Lütfen açın.";
 "Listen mode" = "Dinleme modu";
 "Play sound" = "Ses çal";
@@ -101,7 +101,7 @@
 "Adjust fit" = "Konumu ayarla";
 "Test failed" = "Test başarısız";
 "Quit" = "Çıkış";
-"Quit Budsy" = "Budsy'tan çık";
+"Quit BudHop" = "BudHop'tan çık";
 
 "To phone" = "Telefona";
 "Audio on phone" = "Ses telefonda";
@@ -177,6 +177,6 @@
 
 /* App version and updates */
 "Version" = "Sürüm";
-"Budsy %@ is available" = "Budsy %@ yayında";
+"BudHop %@ is available" = "BudHop %@ yayında";
 "Download update" = "Güncellemeyi indir";
-"Budsy is up to date." = "Budsy güncel.";
+"BudHop is up to date." = "BudHop güncel.";
