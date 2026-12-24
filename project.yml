@@ -1,10 +1,10 @@
-# XcodeGen spec — run `xcodegen generate` to produce Budsy.xcodeproj (not
+# XcodeGen spec — run `xcodegen generate` to produce BudHop.xcodeproj (not
 # committed). The project exists for signing and distribution: App Store
 # archives use the AppStore configuration (sandboxed, APPSTORE flag), Developer
 # ID archives use Release. build.sh stays the quick unsigned developer build.
-name: Budsy
+name: BudHop
 options:
-  bundleIdPrefix: com.nivorbit
+  bundleIdPrefix: io.github.kylepantall
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
@@ -13,7 +13,7 @@ configs:
   Release: release
   AppStore: release
 targets:
-  Budsy:
+  BudHop:
     type: application
     platform: macOS
     sources:
@@ -29,34 +29,32 @@ targets:
       - sdk: ServiceManagement.framework
     settings:
       base:
-        PRODUCT_NAME: Budsy
-        PRODUCT_BUNDLE_IDENTIFIER: com.nivorbit.budsy
+        PRODUCT_NAME: BudHop
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.kylepantall.budhop
         INFOPLIST_FILE: Sources/Resources/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: false
         SWIFT_VERSION: "5.9"
         ENABLE_HARDENED_RUNTIME: true
         CODE_SIGN_STYLE: Automatic
-        # Nivorbit Teknoloji Ltd. Şti.
-        DEVELOPMENT_TEAM: 79S4TUX86W
-        CODE_SIGN_ENTITLEMENTS: Signing/Budsy-Direct.entitlements
+        CODE_SIGN_ENTITLEMENTS: Signing/BudHop-Direct.entitlements
         SWIFT_STRICT_CONCURRENCY: minimal
       configs:
         AppStore:
-          CODE_SIGN_ENTITLEMENTS: Signing/Budsy-AppStore.entitlements
+          CODE_SIGN_ENTITLEMENTS: Signing/BudHop-AppStore.entitlements
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: APPSTORE
 schemes:
-  Budsy:
+  BudHop:
     build:
       targets:
-        Budsy: all
+        BudHop: all
     run:
       config: Debug
     archive:
       config: AppStore
-  Budsy (Developer ID):
+  BudHop (Developer ID):
     build:
       targets:
-        Budsy: all
+        BudHop: all
     archive:
       config: Release

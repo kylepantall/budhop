@@ -17,7 +17,7 @@ OUT="docs/screenshots"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-./Budsy.app/Contents/MacOS/Budsy --preview "$WORK/raw" >/dev/null
+./BudHop.app/Contents/MacOS/BudHop --preview "$WORK/raw" >/dev/null
 
 # name-in-docs : name-from-the-renderer
 PAGES="menu:quick dashboard:dashboard sound-anc:sound-anc earbud-controls:earbud-controls equalizer:equalizer"

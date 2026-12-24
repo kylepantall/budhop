@@ -7,15 +7,15 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Budsy</string>
+	<string>BudHop</string>
 	<key>CFBundleExecutable</key>
-	<string>Budsy</string>
+	<string>BudHop</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.nivorbit.budsy</string>
+	<string>io.github.kylepantall.budhop</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleLocalizations</key>
@@ -33,7 +33,7 @@
 		<string>ko</string>
 	</array>
 	<key>CFBundleName</key>
-	<string>Budsy</string>
+	<string>BudHop</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -44,10 +44,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.nivorbit.budsy</string>
+			<string>io.github.kylepantall.budhop</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>budsy</string>
+				<string>budhop</string>
 			</array>
 		</dict>
 	</array>
@@ -60,6 +60,6 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Budsy needs Bluetooth to connect to your Galaxy Buds.</string>
+	<string>BudHop needs Bluetooth to connect to your Galaxy Buds.</string>
 </dict>
 </plist>

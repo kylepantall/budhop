@@ -1271,11 +1271,14 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     // MARK: - Custom EQ persistence
 
     /// UserDefaults key for the persisted custom EQ band table.
-    private let customEQKey = "com.nivorbit.budsy.customEqualizerBands"
-    /// Where the curve lived under the two earlier bundle identifiers.
-    /// Preferences are keyed by bundle id, so an upgrade lands in an empty
-    /// domain and the user's curve would silently reset without this.
-    private let legacyDomains = ["com.nivorbit.galaxybuds", "com.nivorbit.budsapp"]
+    private let customEQKey = "io.github.kylepantall.budhop.customEqualizerBands"
+    /// Where the curve lived under Budsy, the app this was forked from, and
+    /// its two earlier bundle identifiers. Preferences are keyed by bundle id,
+    /// so a move lands in an empty domain and the user's curve would silently
+    /// reset without this.
+    private let legacyDomains = [
+        "com.nivorbit.budsy", "com.nivorbit.galaxybuds", "com.nivorbit.budsapp",
+    ]
 
     /// Loads the saved custom EQ bands into `status`, if any. Called once on
     /// startup so the user's last custom curve survives reconnects/restarts.
@@ -1512,7 +1515,7 @@ extension BluetoothManager: CBCentralManagerDelegate {
                 self.isScanning = false
                 self.pendingScan = false
                 self.connectionError = String(
-                    localized: "Bluetooth permission denied. Allow Budsy under System Settings → Privacy & Security → Bluetooth.")
+                    localized: "Bluetooth permission denied. Allow BudHop under System Settings → Privacy & Security → Bluetooth.")
             case .poweredOff:
                 self.bluetoothReady = false
                 self.isScanning = false

@@ -2,7 +2,7 @@
 import AppKit
 
 /// Composes the Mac App Store screenshots from the panel previews that
-/// `Budsy --preview <dir>` renders. Run manually at release time:
+/// `BudHop --preview <dir>` renders. Run manually at release time:
 ///
 ///     swift scripts/store-screenshots.swift <previews-dir> <out-dir>
 ///

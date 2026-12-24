@@ -1,4 +1,4 @@
-"Welcome to Budsy" = "Bienvenido a Budsy";
+"Welcome to BudHop" = "Bienvenido a BudHop";
 "Connect your Samsung Galaxy Buds\nfor battery info, ANC controls, and more." = "Conecta tus Samsung Galaxy Buds\npara ver la batería, control ANC y más.";
 "Get Started" = "Comenzar";
 "Select Your Model" = "Selecciona tu modelo";
@@ -43,7 +43,7 @@
 "Find Buds" = "Buscar";
 "Stop Find" = "Detener";
 "Couldn't find the Galaxy Buds control service. Try removing and re-pairing the earbuds in System Settings → Bluetooth." = "No se encontró el servicio de control de los Galaxy Buds. Prueba a eliminar y volver a emparejar los auriculares en Ajustes del sistema → Bluetooth.";
-"Bluetooth permission denied. Allow Budsy under System Settings → Privacy & Security → Bluetooth." = "Permiso de Bluetooth denegado. Permite Budsy en Ajustes del sistema → Privacidad y seguridad → Bluetooth.";
+"Bluetooth permission denied. Allow BudHop under System Settings → Privacy & Security → Bluetooth." = "Permiso de Bluetooth denegado. Permite BudHop en Ajustes del sistema → Privacidad y seguridad → Bluetooth.";
 "Bluetooth is off. Please turn it on." = "El Bluetooth está apagado. Por favor, actívalo.";
 "Listen mode" = "Modo de escucha";
 "Play sound" = "Reproducir sonido";
@@ -101,7 +101,7 @@
 "Adjust fit" = "Ajustar";
 "Test failed" = "Prueba fallida";
 "Quit" = "Salir";
-"Quit Budsy" = "Salir de Budsy";
+"Quit BudHop" = "Salir de BudHop";
 
 "To phone" = "Al teléfono";
 "Audio on phone" = "Audio en el teléfono";
@@ -177,6 +177,6 @@
 
 /* App version and updates */
 "Version" = "Versión";
-"Budsy %@ is available" = "Budsy %@ está disponible";
+"BudHop %@ is available" = "BudHop %@ está disponible";
 "Download update" = "Descargar actualización";
-"Budsy is up to date." = "Budsy está actualizado.";
+"BudHop is up to date." = "BudHop está actualizado.";

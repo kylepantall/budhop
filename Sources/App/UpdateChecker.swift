@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-/// Checks GitHub for a newer Budsy release, at launch and every 12 hours, and
+/// Checks GitHub for a newer BudHop release, at launch and every 12 hours, and
 /// on demand from the About page. Only the direct-distribution build checks:
 /// the Mac App Store updates its own build. Sends nothing but a plain GET for
 /// the public "latest release" record.
@@ -20,7 +20,7 @@ final class UpdateChecker {
     /// True after a check finished, so the About page can say "up to date"
     /// rather than nothing.
     private(set) var hasChecked = false
-    private var releasePage = URL(string: "https://github.com/vedatkilic/budsy/releases/latest")!
+    private var releasePage = URL(string: "https://github.com/kylepantall/budhop/releases/latest")!
 
     var updateAvailable: Bool {
         guard let latestVersion else { return false }
@@ -28,7 +28,7 @@ final class UpdateChecker {
     }
 
     private static let endpoint =
-        URL(string: "https://api.github.com/repos/vedatkilic/budsy/releases/latest")!
+        URL(string: "https://api.github.com/repos/kylepantall/budhop/releases/latest")!
     private static let interval: Duration = .seconds(12 * 60 * 60)
     private var loop: Task<Void, Never>?
 
@@ -55,7 +55,7 @@ final class UpdateChecker {
         defer { isChecking = false }
         var request = URLRequest(url: Self.endpoint, timeoutInterval: 15)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("Budsy/\(currentVersion)", forHTTPHeaderField: "User-Agent")
+        request.setValue("BudHop/\(currentVersion)", forHTTPHeaderField: "User-Agent")
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {

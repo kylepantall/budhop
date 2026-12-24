@@ -1,4 +1,4 @@
-"Welcome to Budsy" = "Welcome to Budsy";
+"Welcome to BudHop" = "Welcome to BudHop";
 "Connect your Samsung Galaxy Buds\nfor battery info, ANC controls, and more." = "Connect your Samsung Galaxy Buds\nfor battery info, ANC controls, and more.";
 "Get Started" = "Get Started";
 "Select Your Model" = "Select Your Model";
@@ -43,7 +43,7 @@
 "Find Buds" = "Find Buds";
 "Stop Find" = "Stop Find";
 "Couldn't find the Galaxy Buds control service. Try removing and re-pairing the earbuds in System Settings → Bluetooth." = "Couldn't find the Galaxy Buds control service. Try removing and re-pairing the earbuds in System Settings → Bluetooth.";
-"Bluetooth permission denied. Allow Budsy under System Settings → Privacy & Security → Bluetooth." = "Bluetooth permission denied. Allow Budsy under System Settings → Privacy & Security → Bluetooth.";
+"Bluetooth permission denied. Allow BudHop under System Settings → Privacy & Security → Bluetooth." = "Bluetooth permission denied. Allow BudHop under System Settings → Privacy & Security → Bluetooth.";
 "Bluetooth is off. Please turn it on." = "Bluetooth is off. Please turn it on.";
 "Listen mode" = "Listen mode";
 "Play sound" = "Play sound";
@@ -101,7 +101,7 @@
 "Adjust fit" = "Adjust fit";
 "Test failed" = "Test failed";
 "Quit" = "Quit";
-"Quit Budsy" = "Quit Budsy";
+"Quit BudHop" = "Quit BudHop";
 
 "To phone" = "To phone";
 "Audio on phone" = "Audio on phone";
@@ -177,6 +177,6 @@
 
 /* App version and updates */
 "Version" = "Version";
-"Budsy %@ is available" = "Budsy %@ is available";
+"BudHop %@ is available" = "BudHop %@ is available";
 "Download update" = "Download update";
-"Budsy is up to date." = "Budsy is up to date.";
+"BudHop is up to date." = "BudHop is up to date.";

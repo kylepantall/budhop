@@ -155,7 +155,7 @@ struct MenuPopoverView: View {
         }
         #if !APPSTORE
         if UpdateChecker.shared.updateAvailable, let latest = UpdateChecker.shared.latestVersion {
-            MenuRow(title: "Budsy \(latest) is available", icon: "arrow.down.circle", checked: nil) {
+            MenuRow(title: "BudHop \(latest) is available", icon: "arrow.down.circle", checked: nil) {
                 UpdateChecker.shared.openReleasePage()
             }
         }

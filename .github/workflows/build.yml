@@ -26,15 +26,15 @@ jobs:
       - name: Test
         run: swift test
 
-      - name: Build Budsy.app
+      - name: Build BudHop.app
         run: ./build.sh
 
       - name: Package
-        run: ditto -c -k --keepParent Budsy.app Budsy.zip
+        run: ditto -c -k --keepParent BudHop.app BudHop.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Budsy-${{ github.sha }}
-          path: Budsy.zip
+          name: BudHop-${{ github.sha }}
+          path: BudHop.zip
           if-no-files-found: error
           retention-days: 14
