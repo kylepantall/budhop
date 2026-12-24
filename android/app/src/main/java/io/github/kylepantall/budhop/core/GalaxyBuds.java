@@ -29,11 +29,15 @@ public final class GalaxyBuds {
             return false;
         }
         for (String uuid : serviceUuids) {
-            if (uuid != null && SERVICES.contains(uuid.toLowerCase(Locale.ROOT))) {
+            if (isBudsService(uuid)) {
                 return true;
             }
         }
         return false;
+    }
+
+    public static boolean isBudsService(String uuid) {
+        return uuid != null && SERVICES.contains(uuid.toLowerCase(Locale.ROOT));
     }
 
     /** The one candidate when there is exactly one, so nothing is picked by guesswork. */
