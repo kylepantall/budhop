@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BudHop</string>
+    <string name="intro">Brings your buds to this phone when you start playing something or a call comes in.</string>
+
+    <string name="enabled_label">Take the buds automatically</string>
+
+    <string name="section_buds">Your buds</string>
+    <string name="buds_none">No Galaxy Buds found among your paired devices.</string>
+    <string name="buds_several">More than one pair found. Choose which to use.</string>
+    <string name="buds_button">Choose different buds</string>
+    <string name="buds_dialog_title">Choose your buds</string>
+    <string name="buds_dialog_empty">No paired Bluetooth devices found.</string>
+
+    <string name="section_setup">Setup</string>
+    <string name="helper_checking">Checking…</string>
+    <string name="helper_running">Ready</string>
+    <string name="helper_not_set_up">Not set up yet. Setup takes about a minute and is needed once.</string>
+    <string name="helper_stopped">Stopped. It starts again by itself on Wi-Fi, or you can start it now.</string>
+    <string name="helper_starting">Starting…</string>
+    <string name="setup_button">Set up</string>
+    <string name="restart_button">Start now</string>
+
+    <string name="setup_dialog_title">Set up BudHop</string>
+    <string name="setup_dialog_steps">Android only lets the phone itself move buds between devices, so BudHop borrows that right through Wireless debugging. You do this once.\n\n1. Turn on Wireless debugging and tick Always allow on this network.\n\n2. Tap Wireless debugging, then Pair device with pairing code.\n\n3. Pull down your notifications and type the six-digit code into the BudHop notification.\n\nBudHop then turns Wireless debugging off again. It also gives itself notification access, which it uses only to see when media starts.\n\nIf you do not see Wireless debugging, turn on Developer options first: Settings, About phone, Software information, tap Build number seven times.</string>
+    <string name="setup_dialog_open">Open settings</string>
+
+    <string name="setup_channel">Setup</string>
+    <string name="setup_note_title">BudHop setup</string>
+    <string name="setup_note_prompt">Tap Pair device with pairing code, then type the code here.</string>
+    <string name="setup_note_action">Enter code</string>
+    <string name="setup_note_hint">Six-digit code</string>
+    <string name="setup_note_working">Pairing…</string>
+    <string name="setup_note_done">All set. Wireless debugging is off again.</string>
+    <string name="setup_note_bad_code">That code did not work. Check the pairing dialog and type the code it shows now.</string>
+    <string name="setup_note_no_dialog">Could not find the pairing dialog. Keep it open while you type the code.</string>
+    <string name="setup_note_not_started">Paired, but the helper did not start. Open BudHop and tap Start now.</string>
+
+    <string name="take_button">Take the buds now</string>
+    <string name="take_ok">Asked the buds to connect.</string>
+    <string name="take_failed">Could not connect: %1$s</string>
+    <string name="take_no_buds">Choose your buds first.</string>
+
+    <string name="section_bluetooth">Bluetooth</string>
+    <string name="bluetooth_missing">BudHop needs this to see whether your buds are on this phone.</string>
+    <string name="bluetooth_button">Allow Bluetooth</string>
+
+    <string name="section_access">Seeing what is playing</string>
+    <string name="access_missing">Needs notification access. Setup turns it on; BudHop uses it only to see when media starts and does not read notifications.</string>
+    <string name="access_button">Open notification access</string>
+</resources>
