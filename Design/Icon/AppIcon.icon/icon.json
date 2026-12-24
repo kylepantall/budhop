@@ -1,0 +1,104 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "solid": "srgb:0.33725,0.20000,0.87059,1.00000"
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.09804,0.07843,0.19608,1.00000"
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": "automatic"
+    }
+  ],
+  "groups": [
+    {
+      "name": "Shell",
+      "layers": [
+        {
+          "name": "Shell",
+          "image-name": "Shell.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.76078,0.68627,1.00000,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "blur-material": 0.18,
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.19
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.16
+      }
+    },
+    {
+      "name": "Blade",
+      "layers": [
+        {
+          "name": "Blade",
+          "image-name": "Blade.svg",
+          "glass": true,
+          "fill-specializations": [
+            {
+              "value": {
+                "solid": "srgb:0.38824,1.00000,0.88235,1.00000"
+              }
+            },
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "srgb:0.41569,0.98824,0.89020,1.00000"
+              }
+            },
+            {
+              "appearance": "tinted",
+              "value": {
+                "solid": "srgb:0.90980,0.90980,0.94510,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "blur-material": 0.18,
+      "specular": true,
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.19
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.21
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

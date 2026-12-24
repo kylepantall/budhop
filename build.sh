@@ -51,6 +51,7 @@ swiftc -parse-as-library \
   Sources/App/LaunchAtLogin.swift \
   Sources/App/UpdateChecker.swift \
   Sources/App/MenuBarPreferences.swift \
+  Sources/App/MenuBarGlyph.swift \
   Sources/App/StatusBarController.swift \
   Sources/App/AppDelegate.swift \
   Sources/App/BudsApp.swift \
@@ -65,6 +66,8 @@ mkdir -p "$APP_BUNDLE/Contents/Resources"
 mv "$APP_NAME" "$APP_BUNDLE/Contents/MacOS/"
 cp Sources/Resources/Info.plist "$APP_BUNDLE/Contents/"
 [ -f Sources/Resources/AppIcon.icns ] && cp Sources/Resources/AppIcon.icns "$APP_BUNDLE/Contents/Resources/"
+# The menu bar glyphs, loaded by name at run time.
+cp Sources/Resources/Earbuds*.svg "$APP_BUNDLE/Contents/Resources/"
 
 # Copy localization bundles (*.lproj) so the app follows the Mac's language.
 for lproj in Sources/Resources/*.lproj; do
