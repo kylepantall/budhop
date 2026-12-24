@@ -15,7 +15,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    # macos-latest never got a runner here: GitHub reports capacity limits on
+    # that pool. macos-15 is picked up within seconds.
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
