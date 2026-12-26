@@ -1,0 +1,168 @@
+import Foundation
+import IOBluetooth
+
+/// The buds' auto switch channel.
+///
+/// Galaxy Buds only move between two hosts on their own when both carry an
+/// "auto switch" flag, which Samsung sets for its own devices only. Setting it
+/// for this Mac lets a Samsung phone's Auto switch take the audio from the Mac
+/// without anything extra on the phone. The buds forget the flag when they
+/// power down in the case, so it is written on every connection.
+///
+/// The message layout was worked out by the BudsSwitch project
+/// (github.com/furkanisikay/BudsSwitch); this is a separate implementation.
+final class AutoSwitchChannel: NSObject, @unchecked Sendable {
+    static let serviceUUID = "f8620674-a1ed-41ab-a8b9-de9ad655729d"
+
+    /// The account number last seen on a host, kept so this Mac can carry it
+    /// while the phone is not connected.
+    private static let accountKey = "autoSwitchAccount"
+
+    private var buffer: [UInt8] = []
+    private var writtenAccount: UInt16?
+    private var deviceAddress = ""
+    private var ownsAudio: Bool?
+    private var debounce = PlaybackDebounce()
+    private var timer: Timer?
+    private static let sampleInterval: TimeInterval = 0.3
+    /// A Samsung phone leaves a short gap between asking for the audio and
+    /// saying it is playing.
+    private static let claimGap: TimeInterval = 0.15
+
+    private var channel: IOBluetoothRFCOMMChannel?
+
+    /// Opens the channel next to the control connection. Uses the service
+    /// records the control connection has just looked up; buds without this
+    /// service are left alone.
+    func open(on device: IOBluetoothDevice) {
+        guard channel == nil else { return }
+        let bytes = Self.serviceUUID.replacingOccurrences(of: "-", with: "")
+        var data = Data()
+        var index = bytes.startIndex
+        while index < bytes.endIndex {
+            let next = bytes.index(index, offsetBy: 2)
+            data.append(UInt8(bytes[index..<next], radix: 16) ?? 0)
+            index = next
+        }
+        let uuid = data.withUnsafeBytes { IOBluetoothSDPUUID(bytes: $0.baseAddress, length: data.count) }
+        var channelID: BluetoothRFCOMMChannelID = 0
+        guard let record = device.getServiceRecord(for: uuid),
+              record.getRFCOMMChannelID(&channelID) == kIOReturnSuccess else {
+            DiagnosticsLog.shared.log("auto switch: service not offered")
+            return
+        }
+        var opened: IOBluetoothRFCOMMChannel?
+        let status = device.openRFCOMMChannelAsync(&opened, withChannelID: channelID, delegate: self)
+        guard status == kIOReturnSuccess else {
+            DiagnosticsLog.shared.log("auto switch: open failed, status \(status)")
+            return
+        }
+        channel = opened
+        buffer = []
+        writtenAccount = nil
+        deviceAddress = device.addressString ?? ""
+        ownsAudio = nil
+        debounce = PlaybackDebounce()
+    }
+
+    /// Announces this Mac's playback to the buds, which is how they decide to
+    /// move to it from the phone.
+    private func watchPlayback() {
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: Self.sampleInterval, repeats: true) { [weak self] _ in
+            self?.samplePlayback()
+        }
+    }
+
+    private func samplePlayback() {
+        guard let channel, channel.isOpen(),
+              let playing = debounce.update(playing: MacPlayback.isPlaying(toDeviceWithAddress: deviceAddress))
+        else { return }
+        if playing, ownsAudio == false {
+            send(AutoSwitchMessage.takeAudio, on: channel)
+            DiagnosticsLog.shared.log("auto switch: asked for the audio")
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.claimGap) { [weak self] in
+                self?.announce(playing: true)
+            }
+        } else {
+            announce(playing: playing)
+        }
+    }
+
+    private func announce(playing: Bool) {
+        guard let channel, channel.isOpen() else { return }
+        send(AutoSwitchMessage.playback(playing: playing), on: channel)
+        DiagnosticsLog.shared.log(playing ? "auto switch: Mac started playing" : "auto switch: Mac stopped playing")
+    }
+
+    /// The last two bytes of this Mac's Bluetooth address, which is how the
+    /// buds' report names each host.
+    private static var hostTail: UInt16? {
+        guard let address = IOBluetoothHostController.default()?.addressAsString() else { return nil }
+        return UInt16(address.filter(\.isHexDigit).suffix(4), radix: 16)
+    }
+
+    func close() {
+        timer?.invalidate()
+        timer = nil
+        channel?.setDelegate(nil)
+        channel?.close()
+        channel = nil
+    }
+
+    private func send(_ frame: [UInt8], on channel: IOBluetoothRFCOMMChannel) {
+        var bytes = frame
+        let status = channel.writeSync(&bytes, length: UInt16(bytes.count))
+        if status != kIOReturnSuccess {
+            DiagnosticsLog.shared.log("auto switch: write failed, status \(status)")
+        }
+    }
+}
+
+extension AutoSwitchChannel: IOBluetoothRFCOMMChannelDelegate {
+    func rfcommChannelOpenComplete(_ rfcommChannel: IOBluetoothRFCOMMChannel!, status error: IOReturn) {
+        guard let rfcommChannel, error == kIOReturnSuccess || rfcommChannel.isOpen() else {
+            DiagnosticsLog.shared.log("auto switch: channel did not open, status \(error)")
+            channel = nil
+            return
+        }
+        let stored = UInt16(exactly: UserDefaults.standard.integer(forKey: Self.accountKey)) ?? 0
+        if stored != 0 {
+            writtenAccount = stored
+            send(AutoSwitchMessage.enable(account: stored), on: rfcommChannel)
+        } else {
+            send(AutoSwitchMessage.enable, on: rfcommChannel)
+        }
+        send(AutoSwitchMessage.readStates, on: rfcommChannel)
+        DiagnosticsLog.shared.log("auto switch: enabled for this Mac")
+        watchPlayback()
+    }
+
+    func rfcommChannelData(
+        _ rfcommChannel: IOBluetoothRFCOMMChannel!,
+        data dataPointer: UnsafeMutableRawPointer!,
+        length dataLength: Int
+    ) {
+        buffer.append(contentsOf: Data(bytes: dataPointer, count: dataLength))
+        for frame in AutoSwitchMessage.take(from: &buffer) {
+            if let hostTail = Self.hostTail,
+               let owns = AutoSwitchMessage.ownsAudio(in: frame, hostTail: hostTail), owns != ownsAudio {
+                ownsAudio = owns
+                DiagnosticsLog.shared.log(owns ? "auto switch: buds are playing this Mac" : "auto switch: buds are not playing this Mac")
+            }
+            guard let account = AutoSwitchMessage.account(in: frame), account != writtenAccount,
+                  let rfcommChannel else { continue }
+            writtenAccount = account
+            UserDefaults.standard.set(Int(account), forKey: Self.accountKey)
+            send(AutoSwitchMessage.enable(account: account), on: rfcommChannel)
+            DiagnosticsLog.shared.log("auto switch: copied the account number to this Mac")
+        }
+    }
+
+    func rfcommChannelClosed(_ rfcommChannel: IOBluetoothRFCOMMChannel!) {
+        DiagnosticsLog.shared.log("auto switch: channel closed")
+        timer?.invalidate()
+        timer = nil
+        channel = nil
+    }
+}

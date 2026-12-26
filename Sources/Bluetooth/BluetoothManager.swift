@@ -31,6 +31,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     private var rfcommChannel: IOBluetoothRFCOMMChannel?
+    private let autoSwitch = AutoSwitchChannel()
     private var receiveBuffer = Data()
     /// True from the moment a connection attempt starts until it succeeds or
     /// fails. Guards against overlapping attempts (auto-connect racing the
@@ -134,6 +135,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// The buds reboot into the new firmware on their own once the transfer
     /// ends, so drop the stale link and let auto-connect pick them back up.
     private func handleFirmwareTransferEnded() {
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         connectedDevice?.closeConnection()
@@ -454,6 +456,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         // this attempt left behind has to be released before the next one
         // replaces it.
         connectGeneration &+= 1
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         connectRetryCount += 1
@@ -599,6 +602,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func disconnect() {
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         connectedDevice?.closeConnection()
@@ -628,6 +632,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         handedOffToPhone = true
         handedOffAt = Date()
         lastConnectNotice = nil
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         connectedDevice?.closeConnection()
@@ -655,6 +660,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         DiagnosticsLog.shared.log("system will sleep: closing control channel")
         connectGeneration &+= 1
         cancelAttemptTimeout()
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         isConnected = false
@@ -1046,6 +1052,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             "connected to \(connectedName ?? "?") as \(connectedModel?.rawValue ?? "?"), channel mtu \(channelMtu)")
         stopScanning()
         sendInitialHandshake()
+        if let device = connectedDevice {
+            autoSwitch.open(on: device)
+        }
         // The software version gates the firmware update check, so read it as
         // soon as the link is up rather than only when About is opened.
         requestAboutInfo()
@@ -1071,6 +1080,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     private func failConnect(_ message: String) {
         cancelAttemptTimeout()
         isConnecting = false
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         let silent = silentConnect
@@ -1560,6 +1570,7 @@ extension BluetoothManager: IOBluetoothRFCOMMChannelDelegate {
         DiagnosticsLog.shared.log("rfcomm channel closed")
         Task { @MainActor in
             self.isConnected = false
+            self.autoSwitch.close()
             self.rfcommChannel = nil
             self.preferFreshSDP = true
             self.firmware.connectionLost()
