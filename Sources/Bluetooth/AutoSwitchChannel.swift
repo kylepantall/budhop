@@ -21,6 +21,9 @@ final class AutoSwitchChannel: NSObject, @unchecked Sendable {
         case ready
     }
 
+    /// True once this Mac has copied a phone's account, on any connection.
+    static var hasBeenSetUp: Bool { UserDefaults.standard.integer(forKey: accountKey) != 0 }
+
     var onStateChange: (@MainActor @Sendable (State) -> Void)?
 
     private func report(_ state: State) {
@@ -119,7 +122,9 @@ final class AutoSwitchChannel: NSObject, @unchecked Sendable {
         guard let channel, channel.isOpen(),
               let playing = debounce.update(playing: MacPlayback.isPlaying(toDeviceWithAddress: deviceAddress))
         else { return }
-        if playing, ownsAudio == false {
+        // Unknown counts as not owning: the buds may not have reported yet
+        // when this Mac has only just connected to play something.
+        if playing, ownsAudio != true {
             send(AutoSwitchMessage.takeAudio, on: channel)
             DiagnosticsLog.shared.log("auto switch: asked for the audio")
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.claimGap) { [weak self] in

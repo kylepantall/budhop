@@ -40,7 +40,20 @@ enum MacPlayback {
             let uid = string(of: kAudioDevicePropertyDeviceUID, on: output),
             uid.uppercased().hasPrefix(address.uppercased().replacingOccurrences(of: ":", with: "-"))
         else { return false }
+        return isAnyMediaPlaying(on: output)
+    }
 
+    /// True when something other than a system sound is playing on this Mac,
+    /// whichever output it goes to.
+    static func isPlayingAnything() -> Bool {
+        guard let output = value(
+            of: kAudioHardwarePropertyDefaultOutputDevice,
+            on: AudioObjectID(kAudioObjectSystemObject), initial: AudioObjectID(0))
+        else { return false }
+        return isAnyMediaPlaying(on: output)
+    }
+
+    private static func isAnyMediaPlaying(on output: AudioObjectID) -> Bool {
         // Which process is playing is only readable from macOS 14.2.
         if #available(macOS 14.2, *) {
             return processes().contains { process in

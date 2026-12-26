@@ -32,6 +32,8 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
 
     private var rfcommChannel: IOBluetoothRFCOMMChannel?
     private let autoSwitch = AutoSwitchChannel()
+    private var playbackStart = PlaybackDebounce()
+    private var playbackWatch: Task<Void, Never>?
     private(set) var autoSwitchState = AutoSwitchChannel.State.unavailable
     private var receiveBuffer = Data()
     /// True from the moment a connection attempt starts until it succeeds or
@@ -164,6 +166,35 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         loadCustomEqualizer()
         primeBluetoothPermission()
         if bluetoothReady { armConnectNotifications() }
+        watchForPlayback()
+    }
+
+    private func watchForPlayback() {
+        guard playbackWatch == nil else { return }
+        playbackWatch = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                self?.fetchBudsIfPlaybackStarted()
+            }
+        }
+    }
+
+    /// Auto switch only moves buds that are linked to this Mac, and after the
+    /// case they may join the phone alone. So when something starts playing
+    /// here, reach for them. Only for a Mac that has auto switch set up: the
+    /// phone then keeps its own link.
+    private func fetchBudsIfPlaybackStarted() {
+        guard playbackStart.update(playing: MacPlayback.isPlayingAnything()) == true,
+              AutoSwitchChannel.hasBeenSetUp, autoConnectArmed, bluetoothReady,
+              !isConnected, rfcommChannel == nil, !isConnecting, !suppressAutoConnect,
+              let device = preferredPairedBuds(),
+              let model = BudsModel.detect(from: device.name ?? "")
+        else { return }
+        DiagnosticsLog.shared.log("playback started on this Mac: reaching for the buds")
+        handedOffToPhone = false
+        handedOffAt = nil
+        lastAutoAttempt = Date()
+        connect(to: DiscoveredDevice(device: device), model: model, silent: true, allowPaging: true)
     }
 
     private func armConnectNotifications() {

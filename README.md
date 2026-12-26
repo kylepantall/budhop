@@ -50,6 +50,10 @@ BudHop can learn which account to match. BudHop sets the buds' auto switch
 flag on every connection. Alert sounds and command line tools on the Mac never
 move the buds.
 
+Once that is done, playing something on the Mac also connects the buds to it
+if they are not linked, for example after the case, when they may join the
+phone alone. This happens even if you meant to use the Mac's speakers.
+
 The messages on the buds' auto switch channel were worked out by
 [BudsSwitch](https://github.com/furkanisikay/BudsSwitch).
 
