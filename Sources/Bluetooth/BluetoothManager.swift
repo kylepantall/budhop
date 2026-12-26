@@ -31,6 +31,10 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     private var rfcommChannel: IOBluetoothRFCOMMChannel?
+    private let autoSwitch = AutoSwitchChannel()
+    private var playbackStart = PlaybackDebounce()
+    private var playbackWatch: Task<Void, Never>?
+    private(set) var autoSwitchState = AutoSwitchChannel.State.unavailable
     private var receiveBuffer = Data()
     /// True from the moment a connection attempt starts until it succeeds or
     /// fails. Guards against overlapping attempts (auto-connect racing the
@@ -134,6 +138,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// The buds reboot into the new firmware on their own once the transfer
     /// ends, so drop the stale link and let auto-connect pick them back up.
     private func handleFirmwareTransferEnded() {
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         connectedDevice?.closeConnection()
@@ -161,6 +166,38 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         loadCustomEqualizer()
         primeBluetoothPermission()
         if bluetoothReady { armConnectNotifications() }
+        watchForPlayback()
+    }
+
+    private func watchForPlayback() {
+        guard playbackWatch == nil else { return }
+        playbackWatch = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                self?.fetchBudsIfPlaybackStarted()
+            }
+        }
+    }
+
+    /// Auto switch only moves buds that are linked to this Mac, and after the
+    /// case they may join the phone alone. So when something starts playing
+    /// here, reach for them. Only for a Mac that has auto switch set up: the
+    /// phone then keeps its own link.
+    private func fetchBudsIfPlaybackStarted() {
+        let started = playbackStart.update(
+            playing: MacPlayback.isPlayingAnything(),
+            holds: MacMedia.holds(of: MacPlayback.playingApps()))
+        guard started == true,
+              AutoSwitchChannel.hasBeenSetUp, autoConnectArmed, bluetoothReady,
+              !isConnected, rfcommChannel == nil, !isConnecting, !suppressAutoConnect,
+              let device = preferredPairedBuds(),
+              let model = BudsModel.detect(from: device.name ?? "")
+        else { return }
+        DiagnosticsLog.shared.log("playback started on this Mac: reaching for the buds")
+        handedOffToPhone = false
+        handedOffAt = nil
+        lastAutoAttempt = Date()
+        connect(to: DiscoveredDevice(device: device), model: model, silent: true, allowPaging: true)
     }
 
     private func armConnectNotifications() {
@@ -351,6 +388,12 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             }
             return
         }
+        // Already on these buds. Opening the control channel a second time is
+        // never answered, and the timeout ignores a connected manager, so the
+        // attempt would stay "in flight" for good and block every reconnect.
+        if isConnected, connectedDevice?.addressString == device.device.addressString {
+            return
+        }
         isConnecting = true
         silentConnect = silent
         connectAllowsPaging = allowPaging ?? !silent
@@ -457,6 +500,12 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         rfcommChannel?.close()
         rfcommChannel = nil
         connectRetryCount += 1
+        // Buds that have been through the case have forgotten this Mac's auto
+        // switch flag. It has its own channel, so write it even though the
+        // control channel was refused.
+        if attemptSawLiveLink {
+            openAutoSwitch(on: device.device)
+        }
         if attemptSawLiveLink { liveLinkFailures += 1 }
         attemptSawLiveLink = false
 
@@ -484,6 +533,11 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             localized: "Couldn't connect after multiple tries. Make sure the earbuds aren't connected to another device, then try again."))
     }
 
+    private func openAutoSwitch(on device: IOBluetoothDevice) {
+        autoSwitch.onStateChange = { [weak self] state in self?.autoSwitchState = state }
+        autoSwitch.open(on: device)
+    }
+
     /// Drops the baseband link and dials the buds again — see `attemptSawLiveLink`.
     /// Audio stops for a few seconds; it is only done when the control channel
     /// can't be opened otherwise.
@@ -494,10 +548,14 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         preferFreshSDP = true
         // The link is dropped on purpose, so the redial has to bring it up.
         connectAllowsPaging = true
+        // Any channel left open would hold the link up.
+        autoSwitch.close()
         device.device.closeConnection()
         let generation = connectGeneration
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            // A short pause is not enough: after the case the link comes back
+            // still refusing the channel. 15 s cleared it on Buds4 Pro.
+            try? await Task.sleep(for: .seconds(15))
             guard let self, self.isConnecting, self.connectGeneration == generation else { return }
             self.connectRetryCount = 0
             self.liveLinkFailures = 0
@@ -599,6 +657,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     }
 
     func disconnect() {
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         connectedDevice?.closeConnection()
@@ -628,6 +687,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         handedOffToPhone = true
         handedOffAt = Date()
         lastConnectNotice = nil
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         connectedDevice?.closeConnection()
@@ -655,6 +715,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         DiagnosticsLog.shared.log("system will sleep: closing control channel")
         connectGeneration &+= 1
         cancelAttemptTimeout()
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         isConnected = false
@@ -1046,6 +1107,9 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             "connected to \(connectedName ?? "?") as \(connectedModel?.rawValue ?? "?"), channel mtu \(channelMtu)")
         stopScanning()
         sendInitialHandshake()
+        if let device = connectedDevice {
+            openAutoSwitch(on: device)
+        }
         // The software version gates the firmware update check, so read it as
         // soon as the link is up rather than only when About is opened.
         requestAboutInfo()
@@ -1071,6 +1135,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     private func failConnect(_ message: String) {
         cancelAttemptTimeout()
         isConnecting = false
+        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         let silent = silentConnect
@@ -1560,6 +1625,7 @@ extension BluetoothManager: IOBluetoothRFCOMMChannelDelegate {
         DiagnosticsLog.shared.log("rfcomm channel closed")
         Task { @MainActor in
             self.isConnected = false
+            self.autoSwitch.close()
             self.rfcommChannel = nil
             self.preferFreshSDP = true
             self.firmware.connectionLost()

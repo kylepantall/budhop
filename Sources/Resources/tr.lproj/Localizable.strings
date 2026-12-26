@@ -180,3 +180,6 @@
 "BudHop %@ is available" = "BudHop %@ yayında";
 "Download update" = "Güncellemeyi indir";
 "BudHop is up to date." = "BudHop güncel.";
+"Auto switch ready" = "Otomatik geçiş hazır";
+"Connect your phone once to finish auto switch" = "Otomatik geçişi tamamlamak için telefonunuzu bir kez bağlayın";
+"On the phone, turn on Seamless earbud connection and Auto switch Buds." = "Telefonda kesintisiz kulaklık bağlantısını ve Buds otomatik geçişini açın.";
