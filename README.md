@@ -76,8 +76,10 @@ open BudHop.app
 Quit Budsy first if it is running: the buds have one control channel, and
 Budsy will keep dialling them.
 
-The build is ad-hoc signed, so macOS asks for Bluetooth access on first launch
-and again after a rebuild.
+`build.sh` signs with a code signing certificate named `BudHop Signing` (or the
+name in `BUDHOP_SIGN_ID`) if your keychain has one, so macOS keeps Bluetooth
+access across rebuilds. Without it the build is ad-hoc signed, and macOS asks
+again after each rebuild.
 
 ## Test
 

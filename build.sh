@@ -79,11 +79,16 @@ for lproj in Sources/Resources/*.lproj; do
   [ -d "$lproj" ] && cp -R "$lproj" "$APP_BUNDLE/Contents/Resources/"
 done
 
-# Ad-hoc code sign so macOS TCC can establish a stable identity for the app.
-# Without a signature, TCC cannot read the Info.plist usage strings and the
-# app crashes on first Bluetooth access ("missing usage description").
-echo "Signing (ad-hoc)..."
-codesign --force --sign - \
+# Sign with a certificate that stays the same from build to build, so macOS keeps
+# the Bluetooth permission across updates. Without one (CI, other people's Macs)
+# fall back to ad-hoc: unsigned, TCC cannot read the Info.plist usage strings and
+# the app crashes on first Bluetooth access ("missing usage description").
+SIGN_ID="${BUDHOP_SIGN_ID:-BudHop Signing}"
+if ! security find-identity -p codesigning 2>/dev/null | grep "\"$SIGN_ID\"" >/dev/null; then
+  SIGN_ID="-"
+fi
+if [ "$SIGN_ID" = "-" ]; then echo "Signing (ad-hoc)..."; else echo "Signing ($SIGN_ID)..."; fi
+codesign --force --sign "$SIGN_ID" \
   --identifier io.github.kylepantall.budhop \
   "$APP_BUNDLE"
 codesign --verify --verbose "$APP_BUNDLE" 2>&1 | tail -1
