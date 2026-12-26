@@ -457,10 +457,15 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         // this attempt left behind has to be released before the next one
         // replaces it.
         connectGeneration &+= 1
-        autoSwitch.close()
         rfcommChannel?.close()
         rfcommChannel = nil
         connectRetryCount += 1
+        // Buds that have been through the case have forgotten this Mac's auto
+        // switch flag. It has its own channel, so write it even though the
+        // control channel was refused.
+        if attemptSawLiveLink {
+            openAutoSwitch(on: device.device)
+        }
         if attemptSawLiveLink { liveLinkFailures += 1 }
         attemptSawLiveLink = false
 
@@ -488,6 +493,11 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             localized: "Couldn't connect after multiple tries. Make sure the earbuds aren't connected to another device, then try again."))
     }
 
+    private func openAutoSwitch(on device: IOBluetoothDevice) {
+        autoSwitch.onStateChange = { [weak self] state in self?.autoSwitchState = state }
+        autoSwitch.open(on: device)
+    }
+
     /// Drops the baseband link and dials the buds again — see `attemptSawLiveLink`.
     /// Audio stops for a few seconds; it is only done when the control channel
     /// can't be opened otherwise.
@@ -498,10 +508,14 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         preferFreshSDP = true
         // The link is dropped on purpose, so the redial has to bring it up.
         connectAllowsPaging = true
+        // Any channel left open would hold the link up.
+        autoSwitch.close()
         device.device.closeConnection()
         let generation = connectGeneration
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            // A short pause is not enough: after the case the link comes back
+            // still refusing the channel. 15 s cleared it on Buds4 Pro.
+            try? await Task.sleep(for: .seconds(15))
             guard let self, self.isConnecting, self.connectGeneration == generation else { return }
             self.connectRetryCount = 0
             self.liveLinkFailures = 0
@@ -1054,8 +1068,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         stopScanning()
         sendInitialHandshake()
         if let device = connectedDevice {
-            autoSwitch.onStateChange = { [weak self] state in self?.autoSwitchState = state }
-            autoSwitch.open(on: device)
+            openAutoSwitch(on: device)
         }
         // The software version gates the firmware update check, so read it as
         // soon as the link is up rather than only when About is opened.

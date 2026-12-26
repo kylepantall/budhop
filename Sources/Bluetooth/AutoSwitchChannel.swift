@@ -46,12 +46,27 @@ final class AutoSwitchChannel: NSObject, @unchecked Sendable {
     private static let claimGap: TimeInterval = 0.15
 
     private var channel: IOBluetoothRFCOMMChannel?
+    private var device: IOBluetoothDevice?
+    private var openAttempts = 0
+    private static let openTimeout: TimeInterval = 10
+    private static let maxOpenAttempts = 3
 
     /// Opens the channel next to the control connection. Uses the service
     /// records the control connection has just looked up; buds without this
     /// service are left alone.
     func open(on device: IOBluetoothDevice) {
-        guard channel == nil else { return }
+        if let channel, channel.isOpen() { return }
+        openAttempts = 0
+        self.device = device
+        attemptOpen()
+    }
+
+    /// An open that is never answered would otherwise leave auto switch off for
+    /// the rest of the connection.
+    private func attemptOpen() {
+        close()
+        guard let device else { return }
+        openAttempts += 1
         let bytes = Self.serviceUUID.replacingOccurrences(of: "-", with: "")
         var data = Data()
         var index = bytes.startIndex
@@ -74,6 +89,16 @@ final class AutoSwitchChannel: NSObject, @unchecked Sendable {
             return
         }
         channel = opened
+        DiagnosticsLog.shared.log("auto switch: opening")
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.openTimeout) { [weak self, weak opened] in
+            guard let self, let opened, self.channel === opened, !opened.isOpen() else { return }
+            DiagnosticsLog.shared.log("auto switch: no answer to the open")
+            if self.openAttempts < Self.maxOpenAttempts {
+                self.attemptOpen()
+            } else {
+                self.close()
+            }
+        }
         buffer = []
         writtenAccount = nil
         deviceAddress = device.addressString ?? ""
