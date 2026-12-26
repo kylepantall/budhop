@@ -35,6 +35,8 @@ swiftc -parse-as-library \
   Sources/Bluetooth/AutoSwitchChannel.swift \
   Sources/Bluetooth/AutoSwitchMessage.swift \
   Sources/Bluetooth/PlaybackWatcher.swift \
+  Sources/Bluetooth/PauseForPhone.swift \
+  Sources/Bluetooth/MacMedia.swift \
   Sources/App/PreviewRenderer.swift \
   Sources/Views/BudsModelUI.swift \
   Sources/Views/GlassKit.swift \

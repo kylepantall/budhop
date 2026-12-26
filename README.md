@@ -54,6 +54,10 @@ Once that is done, playing something on the Mac also connects the buds to it
 if they are not linked, for example after the case, when they may join the
 phone alone. This happens even if you meant to use the Mac's speakers.
 
+When the phone takes the buds while the Mac is playing, for a call or for
+music, BudHop pauses the Mac. It plays again if the buds come back within
+30 minutes.
+
 The messages on the buds' auto switch channel were worked out by
 [BudsSwitch](https://github.com/furkanisikay/BudsSwitch).
 
