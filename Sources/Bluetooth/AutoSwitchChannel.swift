@@ -124,7 +124,9 @@ final class AutoSwitchChannel: NSObject, @unchecked Sendable {
 
     private func samplePlayback() {
         guard let channel, channel.isOpen(),
-              let playing = debounce.update(playing: MacPlayback.isPlaying(toDeviceWithAddress: deviceAddress))
+              let playing = debounce.update(
+                playing: MacPlayback.isPlaying(toDeviceWithAddress: deviceAddress),
+                holds: MacMedia.holds(of: MacPlayback.playingApps()))
         else { return }
         // Whoever started it again did not need us to.
         if playing { pauseForPhone.forget() }

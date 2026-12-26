@@ -72,6 +72,16 @@ struct AutoSwitchMessageTests {
         #expect(debounce.update(playing: false) == false)
     }
 
+    @Test("a new keep-awake request while playing counts as starting again")
+    func noticesResumeOnAnOpenStream() {
+        var playback = PlaybackDebounce()
+        _ = playback.update(playing: true, holds: [1, 2])
+        #expect(playback.update(playing: true, holds: [1, 2]) == true)
+        #expect(playback.update(playing: true, holds: [1, 2]) == nil)
+        #expect(playback.update(playing: true, holds: []) == nil)
+        #expect(playback.update(playing: true, holds: [3]) == true)
+    }
+
     @Test("only an app counts as playing, not alert sounds or command line tools")
     func mediaApps() {
         #expect(MacPlayback.isMediaApp(bundleID: "com.spotify.client"))

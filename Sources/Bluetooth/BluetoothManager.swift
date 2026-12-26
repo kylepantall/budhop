@@ -184,7 +184,10 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
     /// here, reach for them. Only for a Mac that has auto switch set up: the
     /// phone then keeps its own link.
     private func fetchBudsIfPlaybackStarted() {
-        guard playbackStart.update(playing: MacPlayback.isPlayingAnything()) == true,
+        let started = playbackStart.update(
+            playing: MacPlayback.isPlayingAnything(),
+            holds: MacMedia.holds(of: MacPlayback.playingApps()))
+        guard started == true,
               AutoSwitchChannel.hasBeenSetUp, autoConnectArmed, bluetoothReady,
               !isConnected, rfcommChannel == nil, !isConnecting, !suppressAutoConnect,
               let device = preferredPairedBuds(),

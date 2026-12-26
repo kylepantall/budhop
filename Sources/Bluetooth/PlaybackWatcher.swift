@@ -10,12 +10,20 @@ struct PlaybackDebounce {
     private var disagreeing = 0
     static let samplesToStart = 2
     static let samplesToStop = 4
+    private var holds: Set<Int>?
 
     /// Feeds one sample. Returns the new state when it changes, otherwise nil.
-    mutating func update(playing: Bool) -> Bool? {
+    ///
+    /// `holds` are the players' keep-awake requests. A player can leave its
+    /// audio open through a short pause, so that resuming never looks like a
+    /// stop and a start, but it asks to be kept awake afresh: a new request
+    /// while playing is reported as a start too.
+    mutating func update(playing: Bool, holds: Set<Int> = []) -> Bool? {
+        let resumed = playing && isPlaying && self.holds.map { !holds.isSubset(of: $0) } == true
+        self.holds = holds
         guard playing != isPlaying else {
             disagreeing = 0
-            return nil
+            return resumed ? true : nil
         }
         disagreeing += 1
         guard disagreeing >= (playing ? Self.samplesToStart : Self.samplesToStop) else { return nil }
@@ -53,14 +61,21 @@ enum MacPlayback {
         return isAnyMediaPlaying(on: output)
     }
 
+    /// Bundle identifiers of the apps playing sound, system sounds aside.
+    /// Empty before macOS 14.2, which cannot say which process is playing.
+    static func playingApps() -> [String] {
+        guard #available(macOS 14.2, *) else { return [] }
+        return processes().compactMap { process in
+            guard value(of: kAudioProcessPropertyIsRunningOutput, on: process, initial: UInt32(0)) == 1
+            else { return nil }
+            let bundleID = string(of: kAudioProcessPropertyBundleID, on: process)
+            return isMediaApp(bundleID: bundleID) ? bundleID : nil
+        }
+    }
+
     private static func isAnyMediaPlaying(on output: AudioObjectID) -> Bool {
         // Which process is playing is only readable from macOS 14.2.
-        if #available(macOS 14.2, *) {
-            return processes().contains { process in
-                value(of: kAudioProcessPropertyIsRunningOutput, on: process, initial: UInt32(0)) == 1
-                    && isMediaApp(bundleID: string(of: kAudioProcessPropertyBundleID, on: process))
-            }
-        }
+        if #available(macOS 14.2, *) { return !playingApps().isEmpty }
         return value(of: kAudioDevicePropertyDeviceIsRunningSomewhere, on: output, initial: UInt32(0)) == 1
     }
 
