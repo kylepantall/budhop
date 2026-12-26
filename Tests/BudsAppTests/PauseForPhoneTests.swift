@@ -50,4 +50,24 @@ struct PauseForPhoneTests {
         #expect(!pause.isWaiting)
         #expect(pause.budsReturned(now: start + 60) == nil)
     }
+
+    @Test("plays again when a call ends, even with the buds still on the phone")
+    func resumesWhenTheCallEnds() {
+        var pause = PauseForPhone()
+        _ = pause.budsLeft(macPlaying: true, inCall: true, now: start)
+        pause.pauseTookEffect()
+        #expect(pause.callEnded(now: start + 60) == .play)
+
+        pause = paused()
+        pause.callStarted(now: start + 1)
+        #expect(pause.callEnded(now: start + 60) == .play)
+    }
+
+    @Test("a call that arrives while the phone already had the buds does not restart the Mac")
+    func laterCallIsNotTheCause() {
+        var pause = paused()
+        pause.callStarted(now: start + PauseForPhone.callNoticeWindow)
+        #expect(pause.callEnded(now: start + 60) == nil)
+        #expect(pause.isWaiting)
+    }
 }

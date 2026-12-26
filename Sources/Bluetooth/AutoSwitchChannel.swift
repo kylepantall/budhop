@@ -50,6 +50,7 @@ final class AutoSwitchChannel: NSObject, @unchecked Sendable {
 
     private var channel: IOBluetoothRFCOMMChannel?
     private var pauseForPhone = PauseForPhone()
+    private var inCall = false
     private var holdsBeforePause: Set<Int> = []
     /// Long enough for a paused player to let go of its keep-awake request.
     private static let pauseCheckDelay: TimeInterval = 8
@@ -159,6 +160,7 @@ final class AutoSwitchChannel: NSObject, @unchecked Sendable {
     func close() {
         report(.unavailable)
         pauseForPhone.forget()
+        inCall = false
         timer?.invalidate()
         timer = nil
         channel?.setDelegate(nil)
@@ -196,7 +198,8 @@ extension AutoSwitchChannel: IOBluetoothRFCOMMChannelDelegate {
     }
 
     private func pauseWhilePhoneHasBuds() {
-        guard pauseForPhone.budsLeft(macPlaying: debounce.isPlaying, now: Date()) == .pause else { return }
+        guard pauseForPhone.budsLeft(macPlaying: debounce.isPlaying, inCall: inCall, now: Date()) == .pause
+        else { return }
         holdsBeforePause = MacMedia.keepAwakeHolds()
         MacMedia.send(.pause)
         DiagnosticsLog.shared.log("auto switch: paused this Mac while the phone has the buds")
@@ -211,9 +214,21 @@ extension AutoSwitchChannel: IOBluetoothRFCOMMChannelDelegate {
     }
 
     private func resumeAfterPhone() {
+        guard !inCall else { return }
         // A call shorter than the check has not been checked yet.
         checkPause()
-        guard pauseForPhone.budsReturned(now: Date()) == .play else { return }
+        play(pauseForPhone.budsReturned(now: Date()))
+    }
+
+    private func resumeAfterCall() {
+        checkPause()
+        play(pauseForPhone.callEnded(now: Date()))
+    }
+
+    /// Playing is what brings the buds back: the playback sampling sees it
+    /// start and claims them.
+    private func play(_ command: PauseForPhone.Command?) {
+        guard command == .play else { return }
         MacMedia.send(.play)
         DiagnosticsLog.shared.log("auto switch: resumed this Mac")
     }
@@ -225,6 +240,15 @@ extension AutoSwitchChannel: IOBluetoothRFCOMMChannelDelegate {
     ) {
         buffer.append(contentsOf: Data(bytes: dataPointer, count: dataLength))
         for frame in AutoSwitchMessage.take(from: &buffer) {
+            if let call = AutoSwitchMessage.isCall(in: frame), call != inCall {
+                inCall = call
+                DiagnosticsLog.shared.log(call ? "auto switch: phone call on the buds" : "auto switch: phone call over")
+                if call {
+                    pauseForPhone.callStarted(now: Date())
+                } else {
+                    resumeAfterCall()
+                }
+            }
             if let hostTail = Self.hostTail,
                let owns = AutoSwitchMessage.ownsAudio(in: frame, hostTail: hostTail), owns != ownsAudio {
                 let hadAudio = ownsAudio == true
@@ -252,6 +276,7 @@ extension AutoSwitchChannel: IOBluetoothRFCOMMChannelDelegate {
         DiagnosticsLog.shared.log("auto switch: channel closed")
         report(.unavailable)
         pauseForPhone.forget()
+        inCall = false
         timer?.invalidate()
         timer = nil
         channel = nil

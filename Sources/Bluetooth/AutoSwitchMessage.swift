@@ -103,6 +103,18 @@ enum AutoSwitchMessage {
 
     /// Whether the buds are playing the host whose Bluetooth address ends in
     /// `hostTail`, or nil if the frame does not say.
+    /// Whether the report says a phone call is using the buds, or nil for a
+    /// frame that does not say. On Buds4 Pro byte 15 read 2 for a call, 0 idle
+    /// and 1 for media; other values, seen in passing, are ignored.
+    static func isCall(in frame: [UInt8]) -> Bool? {
+        guard !records(in: frame).isEmpty else { return nil }
+        switch frame[15] {
+        case 2: return true
+        case 0, 1: return false
+        default: return nil
+        }
+    }
+
     static func ownsAudio(in frame: [UInt8], hostTail: UInt16) -> Bool? {
         records(in: frame)
             .first { tail(of: frame, at: $0) == hostTail }

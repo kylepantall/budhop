@@ -82,6 +82,16 @@ struct AutoSwitchMessageTests {
         #expect(playback.update(playing: true, holds: [3]) == true)
     }
 
+    @Test("reads a phone call from the state report")
+    func readsCalls() {
+        var report = stateReport(accounts: [0x1234])
+        for (value, expected) in [(UInt8(2), Bool?.some(true)), (1, false), (0, false), (128, nil)] {
+            report[15] = value
+            #expect(AutoSwitchMessage.isCall(in: report) == expected)
+        }
+        #expect(AutoSwitchMessage.isCall(in: AutoSwitchMessage.readStates) == nil)
+    }
+
     @Test("only an app counts as playing, not alert sounds or command line tools")
     func mediaApps() {
         #expect(MacPlayback.isMediaApp(bundleID: "com.spotify.client"))
