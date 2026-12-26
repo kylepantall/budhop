@@ -354,6 +354,12 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
             }
             return
         }
+        // Already on these buds. Opening the control channel a second time is
+        // never answered, and the timeout ignores a connected manager, so the
+        // attempt would stay "in flight" for good and block every reconnect.
+        if isConnected, connectedDevice?.addressString == device.device.addressString {
+            return
+        }
         isConnecting = true
         silentConnect = silent
         connectAllowsPaging = allowPaging ?? !silent
