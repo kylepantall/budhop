@@ -147,6 +147,7 @@ struct MenuPopoverView: View {
     private var footer: some View {
         sectionDivider
         if bluetooth.isConnected {
+            autoSwitchNotice
             MenuRow(title: "Settings…", icon: "gearshape", checked: nil, action: openDetail)
             if !bluetooth.handedOffToPhone {
                 MenuRow(title: "To phone", icon: "iphone", checked: nil) { bluetooth.handOffToPhone() }
@@ -161,6 +162,39 @@ struct MenuPopoverView: View {
         }
         #endif
         MenuRow(title: "Quit", icon: "power", checked: nil) { NSApplication.shared.terminate(nil) }
+    }
+
+    /// Says whether the buds will move on their own, and what is left to do
+    /// if they will not. Without it, a half-finished setup fails silently.
+    @ViewBuilder
+    private var autoSwitchNotice: some View {
+        switch bluetooth.autoSwitchState {
+        case .unavailable:
+            EmptyView()
+        case .ready:
+            notice(icon: "arrow.left.arrow.right", title: "Auto switch ready", detail: nil)
+        case .needsPhone:
+            notice(
+                icon: "exclamationmark.circle",
+                title: "Connect your phone once to finish auto switch",
+                detail: "On the phone, turn on Seamless earbud connection and Auto switch Buds.")
+        }
+    }
+
+    private func notice(icon: String, title: LocalizedStringKey, detail: LocalizedStringKey?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: icon).frame(width: 14)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if let detail { Text(detail).font(.system(size: 11)) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
     }
 
     // MARK: - Other states

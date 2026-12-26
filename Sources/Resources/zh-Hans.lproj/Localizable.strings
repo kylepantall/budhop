@@ -180,3 +180,6 @@
 "BudHop %@ is available" = "BudHop %@ 现已推出";
 "Download update" = "下载更新";
 "BudHop is up to date." = "BudHop 已是最新版本。";
+"Auto switch ready" = "自动切换已就绪";
+"Connect your phone once to finish auto switch" = "连接一次手机以完成自动切换设置";
+"On the phone, turn on Seamless earbud connection and Auto switch Buds." = "在手机上开启“耳机无缝连接”和“自动切换 Buds”。";

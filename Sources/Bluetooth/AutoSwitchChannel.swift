@@ -12,6 +12,22 @@ import IOBluetooth
 /// The message layout was worked out by the BudsSwitch project
 /// (github.com/furkanisikay/BudsSwitch); this is a separate implementation.
 final class AutoSwitchChannel: NSObject, @unchecked Sendable {
+    /// How far auto switch is set up on this connection.
+    enum State: Sendable {
+        /// No channel: not connected, or buds without auto switch.
+        case unavailable
+        /// Waiting to see the phone's account, which needs it connected once.
+        case needsPhone
+        case ready
+    }
+
+    var onStateChange: (@MainActor @Sendable (State) -> Void)?
+
+    private func report(_ state: State) {
+        let handler = onStateChange
+        Task { @MainActor in handler?(state) }
+    }
+
     static let serviceUUID = "f8620674-a1ed-41ab-a8b9-de9ad655729d"
 
     /// The account number last seen on a host, kept so this Mac can carry it
@@ -103,6 +119,7 @@ final class AutoSwitchChannel: NSObject, @unchecked Sendable {
     }
 
     func close() {
+        report(.unavailable)
         timer?.invalidate()
         timer = nil
         channel?.setDelegate(nil)
@@ -135,6 +152,7 @@ extension AutoSwitchChannel: IOBluetoothRFCOMMChannelDelegate {
         }
         send(AutoSwitchMessage.readStates, on: rfcommChannel)
         DiagnosticsLog.shared.log("auto switch: enabled for this Mac")
+        report(stored != 0 ? .ready : .needsPhone)
         watchPlayback()
     }
 
@@ -150,17 +168,21 @@ extension AutoSwitchChannel: IOBluetoothRFCOMMChannelDelegate {
                 ownsAudio = owns
                 DiagnosticsLog.shared.log(owns ? "auto switch: buds are playing this Mac" : "auto switch: buds are not playing this Mac")
             }
-            guard let account = AutoSwitchMessage.account(in: frame), account != writtenAccount,
+            guard let hostTail = Self.hostTail,
+                  let account = AutoSwitchMessage.account(in: frame, excluding: hostTail),
+                  account != writtenAccount,
                   let rfcommChannel else { continue }
             writtenAccount = account
             UserDefaults.standard.set(Int(account), forKey: Self.accountKey)
             send(AutoSwitchMessage.enable(account: account), on: rfcommChannel)
             DiagnosticsLog.shared.log("auto switch: copied the account number to this Mac")
+            report(.ready)
         }
     }
 
     func rfcommChannelClosed(_ rfcommChannel: IOBluetoothRFCOMMChannel!) {
         DiagnosticsLog.shared.log("auto switch: channel closed")
+        report(.unavailable)
         timer?.invalidate()
         timer = nil
         channel = nil

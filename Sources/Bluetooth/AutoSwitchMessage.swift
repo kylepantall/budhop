@@ -87,9 +87,16 @@ enum AutoSwitchMessage {
         return starts
     }
 
-    /// The first account number any host holds, or nil if no host has one.
-    static func account(in frame: [UInt8]) -> UInt16? {
+    private static func tail(of frame: [UInt8], at record: Int) -> UInt16 {
+        (UInt16(frame[record + 4]) << 8) | UInt16(frame[record + 5])
+    }
+
+    /// The first account number held by a host other than the one ending in
+    /// `hostTail`, or nil if none has one. This host's own entry is skipped:
+    /// it only holds what was copied to it, which may be out of date.
+    static func account(in frame: [UInt8], excluding hostTail: UInt16) -> UInt16? {
         records(in: frame).lazy
+            .filter { tail(of: frame, at: $0) != hostTail }
             .map { UInt16(frame[$0 + accountOffset]) | (UInt16(frame[$0 + accountOffset + 1]) << 8) }
             .first { $0 != 0 }
     }
@@ -98,7 +105,7 @@ enum AutoSwitchMessage {
     /// `hostTail`, or nil if the frame does not say.
     static func ownsAudio(in frame: [UInt8], hostTail: UInt16) -> Bool? {
         records(in: frame)
-            .first { (UInt16(frame[$0 + 4]) << 8) | UInt16(frame[$0 + 5]) == hostTail }
+            .first { tail(of: frame, at: $0) == hostTail }
             .map { frame[12] == frame[$0 + 6] }
     }
 }

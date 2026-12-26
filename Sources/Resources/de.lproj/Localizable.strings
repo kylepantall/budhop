@@ -180,3 +180,6 @@
 "BudHop %@ is available" = "BudHop %@ ist verfügbar";
 "Download update" = "Update laden";
 "BudHop is up to date." = "BudHop ist auf dem neuesten Stand.";
+"Auto switch ready" = "Automatischer Wechsel bereit";
+"Connect your phone once to finish auto switch" = "Verbinde einmal dein Handy, um den automatischen Wechsel abzuschließen";
+"On the phone, turn on Seamless earbud connection and Auto switch Buds." = "Aktiviere auf dem Handy „Nahtlose Ohrhörerverbindung“ und „Buds automatisch wechseln“.";

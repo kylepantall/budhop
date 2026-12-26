@@ -32,6 +32,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
 
     private var rfcommChannel: IOBluetoothRFCOMMChannel?
     private let autoSwitch = AutoSwitchChannel()
+    private(set) var autoSwitchState = AutoSwitchChannel.State.unavailable
     private var receiveBuffer = Data()
     /// True from the moment a connection attempt starts until it succeeds or
     /// fails. Guards against overlapping attempts (auto-connect racing the
@@ -1053,6 +1054,7 @@ final class BluetoothManager: NSObject, @unchecked Sendable {
         stopScanning()
         sendInitialHandshake()
         if let device = connectedDevice {
+            autoSwitch.onStateChange = { [weak self] state in self?.autoSwitchState = state }
             autoSwitch.open(on: device)
         }
         // The software version gates the firmware update check, so read it as

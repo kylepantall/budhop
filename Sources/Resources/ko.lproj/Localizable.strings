@@ -180,3 +180,6 @@
 "BudHop %@ is available" = "BudHop %@ 사용 가능";
 "Download update" = "업데이트 다운로드";
 "BudHop is up to date." = "BudHop가 최신 버전입니다.";
+"Auto switch ready" = "자동 전환 준비 완료";
+"Connect your phone once to finish auto switch" = "자동 전환을 완료하려면 휴대전화를 한 번 연결하세요";
+"On the phone, turn on Seamless earbud connection and Auto switch Buds." = "휴대전화에서 끊김 없는 이어버드 연결과 Buds 자동 전환을 켜세요.";

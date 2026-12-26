@@ -16,10 +16,11 @@ struct AutoSwitchMessageTests {
 
     private func stateReport(accounts: [UInt16]) -> [UInt8] {
         var payload: [UInt8] = [0x02, 0x05, 0x4C, 0x0B] + [UInt8](repeating: 0, count: 10)
-        for account in accounts {
+        for (index, account) in accounts.enumerated() {
             var record = [UInt8](repeating: 0, count: 30)
             record[0] = 0xFF
             record[3] = 0xFF
+            record[5] = UInt8(index)
             record[19] = UInt8(account & 0xFF)
             record[20] = UInt8(account >> 8)
             payload += record
@@ -29,14 +30,22 @@ struct AutoSwitchMessageTests {
 
     @Test("reads the account number another host holds")
     func readsAccount() {
-        #expect(AutoSwitchMessage.account(in: stateReport(accounts: [0, 0x1234])) == 0x1234)
+        #expect(AutoSwitchMessage.account(in: stateReport(accounts: [0, 0x1234]), excluding: 0) == 0x1234)
+    }
+
+    @Test("skips this host's own entry, which may hold an older account")
+    func prefersOtherHosts() {
+        let report = stateReport(accounts: [0x1111, 0x2222])
+        #expect(AutoSwitchMessage.account(in: report, excluding: 0) == 0x2222)
+        #expect(AutoSwitchMessage.ownsAudio(in: report, hostTail: 0) == true)
+        #expect(AutoSwitchMessage.ownsAudio(in: report, hostTail: 9) == nil)
     }
 
     @Test("reports none when no host has one, or the frame is something else")
     func noAccount() {
-        #expect(AutoSwitchMessage.account(in: stateReport(accounts: [0, 0])) == nil)
-        #expect(AutoSwitchMessage.account(in: AutoSwitchMessage.readStates) == nil)
-        #expect(AutoSwitchMessage.account(in: Array(stateReport(accounts: [0x1234]).prefix(30))) == nil)
+        #expect(AutoSwitchMessage.account(in: stateReport(accounts: [0, 0]), excluding: 0) == nil)
+        #expect(AutoSwitchMessage.account(in: AutoSwitchMessage.readStates, excluding: 0) == nil)
+        #expect(AutoSwitchMessage.account(in: Array(stateReport(accounts: [0x1234]).prefix(30)), excluding: 9) == nil)
     }
 
     @Test("announces playback and asks for the audio with the published bytes")
